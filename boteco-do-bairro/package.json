@@ -1,0 +1,19 @@
+{
+  "name": "boteco-do-bairro",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": ["shared", "client"],
+  "scripts": {
+    "dev": "npm run dev -w client",
+    "build": "npm run build -w client",
+    "preview": "npm run preview -w client",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc -p shared --noEmit && tsc -p client --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0",
+    "vitest": "^4.0.0"
+  }
+}
