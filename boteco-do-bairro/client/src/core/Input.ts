@@ -1,5 +1,5 @@
 /** Ações discretas (consumidas uma vez). */
-export type Acao = 'pular' | 'cair' | 'empurrar' | 'acenar' | 'dancar' | 'ajuda' | 'fps';
+export type Acao = 'pular' | 'cair' | 'empurrar' | 'acenar' | 'dancar' | 'ajuda' | 'fps' | 'fumar' | 'enrolar';
 
 const TECLAS: Record<string, Acao> = {
   Space: 'pular',
@@ -8,11 +8,13 @@ const TECLAS: Record<string, Acao> = {
   Digit1: 'acenar',
   Digit2: 'dancar',
   KeyH: 'ajuda',
+  KeyC: 'fumar',
+  KeyR: 'enrolar',
   F3: 'fps',
 };
 
 // Mapeamento padrão (Xbox/PlayStation): A=0, B=1, X=2, Y=3, LB=4, RB=5, LT=6, RT=7
-const BOTOES: Record<number, Acao> = { 0: 'pular', 1: 'cair', 2: 'empurrar', 3: 'dancar', 4: 'acenar' };
+const BOTOES: Record<number, Acao> = { 0: 'pular', 1: 'cair', 2: 'empurrar', 3: 'dancar', 4: 'acenar', 12: 'fumar', 13: 'enrolar' };
 
 export class Input {
   private teclas = new Set<string>();
@@ -30,6 +32,13 @@ export class Input {
   camX = 0;
   camY = 0;
   usandoGamepad = false;
+  /** Neste quadro apertou esquerda/direita (minijogo de enrolar). */
+  apertouEsq = false;
+  apertouDir = false;
+  /** Botão principal (Espaço / A) seguro agora. */
+  segurandoPrincipal = false;
+  private pendEsq = false;
+  private pendDir = false;
 
   constructor(private alvo: HTMLElement) {
     window.addEventListener('keydown', (e) => {
@@ -37,6 +46,8 @@ export class Input {
       this.teclas.add(e.code);
       const a = TECLAS[e.code];
       if (a && !e.repeat) this.pendentes.add(a);
+      if (!e.repeat && (e.code === 'KeyA' || e.code === 'ArrowLeft')) this.pendEsq = true;
+      if (!e.repeat && (e.code === 'KeyD' || e.code === 'ArrowRight')) this.pendDir = true;
       if (e.code === 'Space' || e.code === 'F3') e.preventDefault();
       this.usandoGamepad = false;
     });
@@ -74,6 +85,10 @@ export class Input {
     let f = (t.has('KeyW') || t.has('ArrowUp') ? 1 : 0) - (t.has('KeyS') || t.has('ArrowDown') ? 1 : 0);
     let l = (t.has('KeyD') || t.has('ArrowRight') ? 1 : 0) - (t.has('KeyA') || t.has('ArrowLeft') ? 1 : 0);
     let correr = t.has('ShiftLeft') || t.has('ShiftRight');
+    this.apertouEsq = this.pendEsq;
+    this.apertouDir = this.pendDir;
+    this.pendEsq = this.pendDir = false;
+    this.segurandoPrincipal = t.has('Space');
     this.camX = 0;
     this.camY = 0;
 
@@ -94,13 +109,22 @@ export class Input {
       correr = correr || (pad.buttons[7]?.value ?? 0) > 0.3 || !!pad.buttons[10]?.pressed;
       pad.buttons.forEach((b, i) => {
         const a = BOTOES[i];
-        if (a && b.pressed && !this.botoesAntes[i]) this.pendentes.add(a);
+        const novo = b.pressed && !this.botoesAntes[i];
+        if (a && novo) this.pendentes.add(a);
+        if (novo && (i === 4 || i === 14)) this.apertouEsq = true;
+        if (novo && (i === 5 || i === 15)) this.apertouDir = true;
         this.botoesAntes[i] = b.pressed;
       });
+      if (pad.buttons[0]?.pressed) this.segurandoPrincipal = true;
     }
     this.frente = f;
     this.lado = l;
     this.correndo = correr;
+  }
+
+  /** Descarta ações acumuladas (ex.: ao sair de um minijogo). */
+  limparAcoes(): void {
+    this.pendentes.clear();
   }
 
   consumir(a: Acao): boolean {

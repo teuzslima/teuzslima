@@ -49,6 +49,12 @@ export interface ParamsPose {
   empurrao: number;
   /** Balanço lateral extra (rad), "andar meio torto". */
   balanco: number;
+  /** 0..1: mão direita levando o cigarro à boca. */
+  fumar?: number;
+  /** 0..1: as duas mãos na frente, enrolando a seda. */
+  enrolar?: number;
+  /** 0..1: acesso de tosse (curva o corpo). */
+  tosse?: number;
 }
 
 export interface Transf {
@@ -111,6 +117,30 @@ export function poseAnimada(p: ParamsPose, out: Pose = novaPose()): Pose {
     bracoEZ = THREE.MathUtils.lerp(bracoEZ, 0.05, p.empurrao);
     bracoDZ = THREE.MathUtils.lerp(bracoDZ, -0.05, p.empurrao);
     inclinaX += 0.2 * p.empurrao;
+  }
+
+  const fumar = p.fumar ?? 0;
+  if (fumar > 0) {
+    bracoDX = THREE.MathUtils.lerp(bracoDX, -2.3, fumar);
+    bracoDZ = THREE.MathUtils.lerp(bracoDZ, 0.5, fumar);
+    cabecaX -= 0.12 * fumar;
+  }
+  const enrolar = p.enrolar ?? 0;
+  if (enrolar > 0) {
+    const mexe = Math.sin(p.t * 14) * 0.12;
+    bracoEX = THREE.MathUtils.lerp(bracoEX, -1.25 + mexe, enrolar);
+    bracoDX = THREE.MathUtils.lerp(bracoDX, -1.25 - mexe, enrolar);
+    bracoEZ = THREE.MathUtils.lerp(bracoEZ, -0.45, enrolar);
+    bracoDZ = THREE.MathUtils.lerp(bracoDZ, 0.45, enrolar);
+    cabecaX += 0.35 * enrolar;
+    inclinaX += 0.08 * enrolar;
+  }
+  const tosse = p.tosse ?? 0;
+  if (tosse > 0) {
+    const sac = Math.abs(Math.sin(p.t * 18)) * tosse;
+    inclinaX += 0.35 * sac;
+    cabecaX += 0.25 * sac;
+    bracoEX = THREE.MathUtils.lerp(bracoEX, -0.9, tosse * 0.6);
   }
 
   const qTronco = new THREE.Quaternion().setFromEuler(_e.set(inclinaX, 0, rolaZ));

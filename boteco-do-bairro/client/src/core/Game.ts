@@ -11,6 +11,8 @@ import { aparenciaAleatoria } from '../entities/Character';
 import { ThirdPersonCamera } from '../gameplay/ThirdPersonCamera';
 import { Hud } from '../ui/Hud';
 import { Input } from './Input';
+import { Fumaca } from '../render/Fumaca';
+import { Enrolar } from '../gameplay/Enrolar';
 
 /** Minutos de jogo por segundo real (M1: a noite anda devagar; ciclo completo no M6). */
 const RELOGIO_VELOCIDADE = 0.5;
@@ -26,13 +28,15 @@ export class Game {
   player!: Player;
   private cam!: ThirdPersonCamera;
   private assets = new AssetRegistry();
+  private fumaca!: Fumaca;
+  private enrolar!: Enrolar;
   private acumulador = 0;
   private tempo = 0;
   private relogio = 19 * 60 + 40;
   private ultimo = performance.now();
   private foco = new THREE.Vector3();
 
-  constructor(container: HTMLElement) {
+  constructor(private container: HTMLElement) {
     this.renderer = new Renderer(container);
     this.input = new Input(this.renderer.canvas);
     this.hud = new Hud(container);
@@ -45,9 +49,20 @@ export class Game {
     this.bairro = new Bairro(this.fisica, scene, this.assets);
     this.props = new Props(this.fisica, scene, this.assets, () => this.foco);
     this.props.criarTodos(PROPS);
-    this.player = new Player(this.fisica, scene, aparenciaAleatoria(), SPAWN_PADRAO, {
-      aoEmpurrar: (o, d) => this.props.empurrar(o, d),
-    });
+    this.fumaca = new Fumaca(scene);
+    this.enrolar = new Enrolar(this.container);
+    this.player = new Player(
+      this.fisica,
+      scene,
+      aparenciaAleatoria(),
+      SPAWN_PADRAO,
+      {
+        aoEmpurrar: (o, d) => this.props.empurrar(o, d),
+        aviso: (m) => this.hud.toast(m),
+      },
+      this.fumaca,
+      this.assets,
+    );
     this.cam = new ThirdPersonCamera(this.renderer.camera, this.fisica);
 
     this.hud.elementoEntrada.addEventListener('click', () => this.renderer.canvas.requestPointerLock?.());
@@ -70,6 +85,22 @@ export class Game {
     if (input.consumir('ajuda')) this.hud.alternarAjuda();
     if (input.consumir('fps')) this.hud.alternarFps();
 
+    // Enrolar tabaco (minijogo): começa com R, lê o input antes do jogador
+    if (input.consumir('enrolar')) {
+      if (this.enrolar.ativo || this.player.caido) {
+        /* ignora */
+      } else {
+        const erro = this.enrolar.iniciar(this.player.fumante.bolsa);
+        if (erro) this.hud.toast(erro);
+      }
+    }
+    if (this.enrolar.ativo) {
+      const r = this.enrolar.update(dt, input);
+      if (r && r.frase === 'Desistiu de enrolar.') this.hud.toast(r.frase);
+      if (!this.enrolar.maosOcupadas && this.player.ocupado) input.limparAcoes();
+    }
+    this.player.ocupado = this.enrolar.maosOcupadas;
+
     // Física em passo fixo
     this.acumulador += dt;
     let passos = 0;
@@ -84,6 +115,7 @@ export class Game {
 
     this.player.update(dt);
     this.props.update(dt);
+    this.fumaca.update(dt);
     this.player.foco(this.foco);
     this.cam.update(dt, input, this.foco);
     this.bairro.update(dt, this.foco, this.tempo);
@@ -92,6 +124,7 @@ export class Game {
     let dica: string | null = null;
     if (this.player.podeLevantar) dica = input.usandoGamepad ? 'Aperte A para levantar' : 'Aperte ESPAÇO para levantar';
     this.hud.atualizar(dt, this.relogio, dica, input.usandoGamepad);
+    this.hud.bolsa(this.player.fumante.bolsa, this.player.fumante.fumo);
     this.renderer.render(this.tempo);
   }
 }

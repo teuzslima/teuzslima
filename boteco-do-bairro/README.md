@@ -34,6 +34,8 @@ npm run preview    # serve o build
 | **F** | B | se jogar no chão (ragdoll) |
 | **1** | LB | acenar |
 | **2** | Y | dançar |
+| **C** | D-pad ↑ | acender / jogar fora o cigarro |
+| **R** | D-pad ↓ | enrolar tabaco na seda (minijogo) |
 | **mouse** · **roda** | analógico direito | girar a câmera · zoom |
 | **H** | | mostrar/esconder a ajuda |
 | **F3** | | contador de FPS |
@@ -49,6 +51,7 @@ Clique na tela para entrar (o mouse fica preso para controlar a câmera).
 - Boneco chibi procedural com aparência aleatória (pele, cabelo, roupa, tênis, boné/chapéu de palha, óculos)
 - Física: andar com balanço, pular, **tropeçar correndo em objetos leves**, **cair de altura vira ragdoll**, se jogar no chão, levantar com transição suave, empurrar objetos
 - Objetos físicos: garrafas (quebram em cacos), cones, cadeiras, mesas, caixas de cerveja, lixeiras e uma **viatura virada**
+- **Fumo**: todo mundo nasce com um kit (maço, tabaco, seda e isqueiro). Acender, tragar, soltar a baforada e tossir, com fumaça subindo da ponta. **Minijogo de enrolar** em 3 etapas: espalhar o tabaco sem rasgar a seda, enrolar alternando os lados e fechar na hora certa. O enrolado sai **perfeito**, **ok** ou **torto**: o perfeito dura mais, e o torto faz tossir mais. Fumando, o fôlego para correr cai. O aviso de saúde fica no painel
 - Pós-processamento: bloom, vinheta e granulado leve
 
 ## Estrutura
@@ -68,4 +71,4 @@ client/   jogo no navegador
 
 ## Trocar placeholders por modelos 3D
 
-Veja [ASSETS.md](ASSETS.md): gere o `.glb`, coloque em `client/public/assets/models/` e adicione o id em `manifest.json`.
+Prompts prontos para o Tripo3D em [TRIPO3D.md](TRIPO3D.md). Veja [ASSETS.md](ASSETS.md): gere o `.glb`, coloque em `client/public/assets/models/` e adicione o id em `manifest.json`.

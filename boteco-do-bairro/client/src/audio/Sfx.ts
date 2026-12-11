@@ -2,7 +2,7 @@
  * Efeitos sonoros sintetizados (Web Audio), para o M1 não depender de arquivos.
  * No M7 isso vira Howler.js com arquivos em /assets/audio.
  */
-type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco';
+type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -51,6 +51,15 @@ function tom(c: AudioContext, tipo: OscillatorType, f0: number, f1: number, dur:
   o.stop(c.currentTime + dur);
 }
 
+function filtrado(c: AudioContext, tipo: BiquadFilterType, freq: number, dur: number, vol: number) {
+  const n = ruido(c, dur);
+  const f = c.createBiquadFilter();
+  f.type = tipo;
+  f.frequency.value = freq;
+  n.connect(f).connect(env(c, vol, dur));
+  n.start();
+}
+
 /** Toca um som. `vol` 0..1 (ex.: atenuado pela distância). */
 export function tocar(som: Som, vol = 1): void {
   if (vol < 0.03) return;
@@ -85,6 +94,34 @@ export function tocar(som: Som, vol = 1): void {
       break;
     case 'tropeco':
       tom(c, 'sawtooth', 500, 120, 0.35, 0.12 * vol);
+      break;
+    case 'isqueiro': {
+      tom(c, 'square', 2400, 1800, 0.03, 0.15 * vol);
+      setTimeout(() => filtrado(c, 'lowpass', 1200, 0.35, 0.3 * vol), 60);
+      break;
+    }
+    case 'tragada':
+      filtrado(c, 'bandpass', 900, 0.8, 0.12 * vol);
+      break;
+    case 'baforada':
+      filtrado(c, 'lowpass', 700, 1.1, 0.25 * vol);
+      break;
+    case 'tosse':
+      for (let i = 0; i < 3; i++)
+        setTimeout(() => {
+          filtrado(c, 'bandpass', 500 + Math.random() * 300, 0.18, 0.6 * vol);
+          tom(c, 'sawtooth', 180, 120, 0.12, 0.1 * vol);
+        }, i * 230);
+      break;
+    case 'acerto':
+      tom(c, 'triangle', 660, 660, 0.12, 0.25 * vol);
+      setTimeout(() => tom(c, 'triangle', 990, 990, 0.2, 0.25 * vol), 110);
+      break;
+    case 'erro':
+      tom(c, 'square', 300, 140, 0.4, 0.12 * vol);
+      break;
+    case 'enrolando':
+      filtrado(c, 'highpass', 2500, 0.06, 0.15 * vol);
       break;
   }
 }

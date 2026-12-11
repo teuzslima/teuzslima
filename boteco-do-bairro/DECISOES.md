@@ -24,3 +24,7 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 18 | 2026-12-11 | Sons do M1 sintetizados com Web Audio | Sem arquivos de áudio por enquanto; Howler.js e sons reais no M7 |
 | 19 | 2026-12-11 | Relógio anda 0,5 min de jogo por segundo, sem ciclo dia/noite | O ciclo completo (com ressaca no amanhecer) é do M6 |
 | 20 | 2026-12-11 | Nomes fictícios: Bairro Santo Caju, Bar do Sêo Zé, Mercadinho Arretado, Pensão Dona Ciça, Praça do Cajueiro, Espetinho do Tonho, Caju FC x Siri EC | Humor local sem usar marcas ou lugares reais |
+| 21 | 2026-12-11 | Fumo adiantado para o M1 com um kit inicial (10 cigarros, 12 porções de tabaco, 20 sedas, isqueiro); no M3 vira item comprado no mercadinho | Pedido do usuário; a regra fica em `shared/src/fumo.ts`, pronta para o inventário real |
+| 22 | 2026-12-11 | Efeitos do fumo: correr 20% mais lento enquanto fuma e tosse aleatória (mais com enrolado torto). Sem bônus de "status" | Tom de comédia sem glamourizar; aviso de saúde sempre visível no painel |
+| 23 | 2026-12-11 | Minijogo de enrolar: o material é gasto ao começar (só volta se desistir antes de mexer no tabaco) | Cria risco e graça (rasgar a seda dói) |
+| 24 | 2026-12-11 | Personagem para o Tripo3D: peças separadas (cabeça, tronco, braço, perna, cabelos), com a pele em cinza claro pintada pelo código | Encaixa direto no ragdoll de 6 partes e permite customizar tom de pele, cabelo e roupa |

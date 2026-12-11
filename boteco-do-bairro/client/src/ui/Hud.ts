@@ -1,4 +1,4 @@
-import { BAIRRO_NOME, formatClock } from '@boteco/shared';
+import { AVISO_SAUDE, BAIRRO_NOME, formatClock, type Bolsa, type Fumando } from '@boteco/shared';
 
 const CONTROLES_TECLADO = [
   ['WASD', 'andar'],
@@ -8,6 +8,8 @@ const CONTROLES_TECLADO = [
   ['F', 'se jogar no chão'],
   ['1', 'acenar'],
   ['2', 'dançar'],
+  ['C', 'acender / jogar fora o cigarro'],
+  ['R', 'enrolar tabaco na seda'],
   ['Mouse', 'câmera · roda = zoom'],
   ['H', 'mostrar/esconder ajuda'],
   ['Esc', 'soltar o mouse'],
@@ -19,6 +21,8 @@ const CONTROLES_PAD = [
   ['X', 'empurrar'],
   ['B', 'se jogar no chão'],
   ['LB / Y', 'acenar / dançar'],
+  ['D-pad ↑', 'acender / jogar fora o cigarro'],
+  ['D-pad ↓', 'enrolar tabaco na seda'],
   ['Analógico dir.', 'câmera'],
 ];
 
@@ -30,6 +34,10 @@ export class Hud {
   private dica: HTMLDivElement;
   private fps: HTMLDivElement;
   private entrada: HTMLDivElement;
+  private toastEl: HTMLDivElement;
+  private bolsaEl: HTMLDivElement;
+  private toastT = 0;
+  private bolsaAntes = '';
   private quadros = 0;
   private acumulado = 0;
   private padAntes = false;
@@ -45,6 +53,8 @@ export class Hud {
       <div class="hud-ajuda"></div>
       <div class="hud-dica"></div>
       <div class="hud-fps"></div>
+      <div class="hud-toast"></div>
+      <div class="hud-bolsa"></div>
       <div class="hud-entrada">
         <div class="cartao">
           <h1>BOTECO <span>do</span> BAIRRO</h1>
@@ -59,6 +69,8 @@ export class Hud {
     this.dica = this.raiz.querySelector('.hud-dica')!;
     this.fps = this.raiz.querySelector('.hud-fps')!;
     this.entrada = this.raiz.querySelector('.hud-entrada')!;
+    this.toastEl = this.raiz.querySelector('.hud-toast')!;
+    this.bolsaEl = this.raiz.querySelector('.hud-bolsa')!;
     this.montarAjuda(false);
   }
 
@@ -76,6 +88,32 @@ export class Hud {
     return this.entrada;
   }
 
+  /** Mensagem rápida no topo da tela. */
+  toast(msg: string): void {
+    this.toastEl.textContent = msg;
+    this.toastEl.classList.add('visivel');
+    this.toastT = 2.8;
+  }
+
+  /** Painel da bolsa (cigarros, tabaco, seda, enrolados) e o que está fumando. */
+  bolsa(b: Bolsa, fumo: Fumando | null): void {
+    const perf = b.enrolados.filter((q) => q === 'perfeito').length;
+    const estado = fumo ? `<div class="bolsa-fumando">🚬 fumando ${fumo.tipo === 'enrolado' ? `enrolado (${fumo.qualidade})` : 'cigarro'} · ${Math.max(0, Math.round(fumo.restante * 100))}%</div>` : '';
+    const html = `${estado}
+      <div class="bolsa-itens">
+        <span title="Maço de cigarro">🚬 <b>${b.cigarros}</b></span>
+        <span title="Tabaco (porções)">🍂 <b>${b.tabaco}</b></span>
+        <span title="Seda">📜 <b>${b.sedas}</b></span>
+        <span title="Enrolados prontos">🌀 <b>${b.enrolados.length}</b>${perf ? ` <i>(${perf}★)</i>` : ''}</span>
+        <span title="Isqueiro">${b.isqueiro ? '🔥' : '—'}</span>
+      </div>
+      <div class="bolsa-aviso">${AVISO_SAUDE}</div>`;
+    if (html !== this.bolsaAntes) {
+      this.bolsaAntes = html;
+      this.bolsaEl.innerHTML = html;
+    }
+  }
+
   alternarAjuda(): void {
     this.ajuda.classList.toggle('escondido');
   }
@@ -91,6 +129,10 @@ export class Hud {
     if (usandoPad !== this.padAntes) {
       this.padAntes = usandoPad;
       this.montarAjuda(usandoPad);
+    }
+    if (this.toastT > 0) {
+      this.toastT -= dt;
+      if (this.toastT <= 0) this.toastEl.classList.remove('visivel');
     }
     this.quadros++;
     this.acumulado += dt;

@@ -41,6 +41,14 @@ describe('esqueleto chibi', () => {
     expect(Math.sign(p.pernaE.pos.z)).toBe(-Math.sign(p.pernaD.pos.z));
   });
 
+  it('fumar leva a mão direita perto da boca', () => {
+    const p = poseAnimada({ fase: 0, andar: 0, correr: 0, noAr: false, emote: 'nenhum', t: 0, empurrao: 0, balanco: 0, fumar: 1 });
+    const d = PARTES.bracoD;
+    const mao = new THREE.Vector3(0, -(d.meiaAltura + d.raio), 0).applyQuaternion(p.bracoD.quat).add(p.bracoD.pos);
+    const boca = new THREE.Vector3(0, -0.1, PARTES.cabeca.raio).applyQuaternion(p.cabeca.quat).add(p.cabeca.pos);
+    expect(mao.distanceTo(boca)).toBeLessThan(0.3);
+  });
+
   it('acenar levanta a mão direita acima da cabeça', () => {
     const p = poseAnimada({ fase: 0, andar: 0, correr: 0, noAr: false, emote: 'acenar', t: 0, empurrao: 0, balanco: 0 });
     expect(p.bracoD.pos.y).toBeGreaterThan(PARTES.bracoD.pivo.y);

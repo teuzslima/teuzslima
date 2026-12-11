@@ -1,5 +1,7 @@
 # ASSETS: modelos para trocar os placeholders
 
+> Vai gerar no Tripo3D? Veja os prompts prontos em [TRIPO3D.md](TRIPO3D.md).
+
 Todo objeto do jogo nasce como um **placeholder procedural** (caixas, cilindros e cápsulas coloridas).
 Para trocar por um modelo de verdade:
 
@@ -50,6 +52,18 @@ São desenhados com instancing. Com `.glb`, cada cópia vira um objeto separado 
 | `arvore_cajueiro` | cajueiro com cajus amarelos e vermelhos | Ø ~4 × 4,5 | ≤ 3000 | tronco com Ø ≈ 0,5 m na base |
 | `barraca_churrasquinho` | barraca de espetinho com churrasqueira e lona listrada | 2,0 × 2,2 × 1,2 | ≤ 3000 | precisa de uma malha chamada **`brasa`** (o brilho dela pisca) |
 | `ponto_onibus` | abrigo de ônibus com banco e placa | 3,2 × 2,9 × 1,4 | ≤ 2000 | vidro em +Z |
+
+## Itens de fumo
+
+| id | O que é | Medidas L×A×P (m) | Tris | Observações |
+|---|---|---|---|---|
+| `cigarro` | cigarro de maço (papel branco, filtro laranja) | 0,014 × 0,014 × 0,09 | ≤ 200 | deitado ao longo de **+Z**, filtro na origem; a brasa acesa é procedural. Já é plugável |
+| `cigarro_enrolado` | cigarro enrolado na seda, meio torto | 0,018 × 0,018 × 0,08 | ≤ 200 | igual ao `cigarro` |
+| `maco_cigarro` | maço genérico, sem marca | 0,055 × 0,085 × 0,022 | ≤ 500 | para a loja (M3) |
+| `pacote_tabaco` | pacote de tabaco de enrolar, sem marca | 0,10 × 0,12 × 0,03 | ≤ 500 | para a loja (M3) |
+| `seda` | livrinho de seda para enrolar, sem marca | 0,07 × 0,04 × 0,01 | ≤ 300 | para a loja (M3) |
+| `isqueiro` | isqueiro de plástico | 0,025 × 0,08 × 0,012 | ≤ 300 | |
+| `cinzeiro` | cinzeiro de vidro com bitucas | Ø 0,12 × 0,04 | ≤ 500 | vai nas mesas do bar |
 
 ## Personagem (M6)
 

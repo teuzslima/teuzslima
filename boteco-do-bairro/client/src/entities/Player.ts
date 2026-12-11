@@ -6,12 +6,17 @@ import { tocar } from '../audio/Sfx';
 import { Character, type Aparencia } from './Character';
 import { Ragdoll } from './Ragdoll';
 import { novaPose, poseAnimada, type Emote, type ParamsPose } from './pose';
+import { Fumante } from '../gameplay/Fumante';
+import type { Fumaca } from '../render/Fumaca';
+import type { AssetRegistry } from '../assets/AssetRegistry';
 
 const ALTURA_CENTRO = PLAYER.capsuleHalfHeight + PLAYER.capsuleRadius;
 
 export interface EventosPlayer {
   /** O jogador deu um empurrão: origem (peito) e direção (frente). */
   aoEmpurrar(origem: THREE.Vector3, dir: THREE.Vector3): void;
+  /** Mensagem curta para o jogador (toast). */
+  aviso(msg: string): void;
 }
 
 /**
@@ -20,6 +25,10 @@ export interface EventosPlayer {
  */
 export class Player {
   readonly char: Character;
+  readonly fumante: Fumante;
+  /** Mãos ocupadas (enrolando): não anda nem faz ações. */
+  ocupado = false;
+  private enrolarPose = 0;
   private body: RAPIER.RigidBody;
   private collider: RAPIER.Collider;
   private ctrl: RAPIER.KinematicCharacterController;
@@ -46,9 +55,12 @@ export class Player {
     aparencia: Aparencia,
     private spawn: { x: number; y: number; z: number },
     private eventos: EventosPlayer,
+    fumaca: Fumaca,
+    assets?: AssetRegistry,
   ) {
     this.char = new Character(aparencia);
     scene.add(this.char.grupo);
+    this.fumante = new Fumante(this.char, fumaca, (m) => eventos.aviso(m), assets);
 
     const w = fisica.world;
     this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y + ALTURA_CENTRO, spawn.z));
@@ -102,15 +114,17 @@ export class Player {
       return;
     }
 
-    // Ações
-    if (input.consumir('cair')) {
+    // Ações (com as mãos ocupadas, o minijogo é quem lê o input)
+    const livre = !this.ocupado;
+    if (livre && input.consumir('fumar')) this.fumante.alternar();
+    if (livre && input.consumir('cair')) {
       const f = this.frente();
       this.cair(f.multiplyScalar(4.5).add(new THREE.Vector3(0, 3.8, 0)).add(this.vel), new THREE.Vector3(-4 + Math.random() * 8, Math.random() * 4, -4 + Math.random() * 8));
       return;
     }
-    if (input.consumir('acenar')) this.emote = this.emote === 'acenar' ? 'nenhum' : 'acenar';
-    if (input.consumir('dancar')) this.emote = this.emote === 'dancar' ? 'nenhum' : 'dancar';
-    if (input.consumir('empurrar') && this.empurraoT <= 0) {
+    if (livre && input.consumir('acenar')) this.emote = this.emote === 'acenar' ? 'nenhum' : 'acenar';
+    if (livre && input.consumir('dancar')) this.emote = this.emote === 'dancar' ? 'nenhum' : 'dancar';
+    if (livre && input.consumir('empurrar') && this.empurraoT <= 0) {
       this.empurraoT = 0.4;
       this.emote = 'nenhum';
       tocar('empurrao', 0.6);
@@ -120,10 +134,10 @@ export class Player {
     this.empurraoT = Math.max(0, this.empurraoT - dt);
 
     // Movimento desejado
-    const mv = moveVector(input.frente, input.lado, camYaw);
+    const mv = livre ? moveVector(input.frente, input.lado, camYaw) : { x: 0, z: 0 };
     const intensidade = Math.hypot(mv.x, mv.z);
     if (intensidade > 0.05) this.emote = 'nenhum';
-    const vmax = input.correndo ? PLAYER.runSpeed : PLAYER.walkSpeed;
+    const vmax = input.correndo ? PLAYER.runSpeed * this.fumante.fatorCorrida : PLAYER.walkSpeed;
     const alvoX = mv.x * vmax;
     const alvoZ = mv.z * vmax;
     const acc = (this.noChao ? PLAYER.accel : PLAYER.accel * 0.35) * dt;
@@ -138,7 +152,7 @@ export class Player {
       this.vel.z = alvoZ;
     }
 
-    if (this.noChao && input.consumir('pular')) {
+    if (livre && this.noChao && input.consumir('pular')) {
       this.vel.y = PLAYER.jumpSpeed;
       this.noChao = false;
       this.emote = 'nenhum';
@@ -211,6 +225,8 @@ export class Player {
   /** Atualização visual por frame. */
   update(dt: number): void {
     this.t += dt;
+    this.fumante.update(dt, this.ragdoll !== null);
+    this.enrolarPose = THREE.MathUtils.lerp(this.enrolarPose, this.ocupado ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.ragdoll) {
       this.ragdoll.sincronizar(this.char.partes);
       return;
@@ -230,6 +246,9 @@ export class Player {
     pr.empurrao = this.empurraoT > 0 ? Math.sin((this.empurraoT / 0.4) * Math.PI) : 0;
     // Leve balanço permanente: o boneco nunca está 100% firme.
     pr.balanco = Math.sin(this.t * 1.3) * 0.035;
+    pr.fumar = this.fumante.fumar;
+    pr.tosse = this.fumante.tosse;
+    pr.enrolar = this.enrolarPose;
     this.char.aplicarPose(poseAnimada(pr, this.pose), dt);
   }
 
