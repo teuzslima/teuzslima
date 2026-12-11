@@ -12,3 +12,15 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 6 | 2026-12-11 | Ragdoll "híbrido" (controller cinemático + ragdoll ao cair) em vez de ragdoll ativo completo | Muito mais estável e barato; entrega 90% da graça |
 | 7 | 2026-12-11 | Colisores definidos no código, independentes dos `.glb` | Trocar o modelo não quebra a física |
 | 8 | 2026-12-11 | Identidade anônima (token no `localStorage`) até o M6 | Sem atrito para entrar; login real fica para depois |
+| 9 | 2026-12-11 | `.npmrc` com `legacy-peer-deps=true` | O npm 10 quebra (`edgesOut`) ao resolver as dependências opcionais do Vitest 4 |
+| 10 | 2026-12-11 | No M1 o workspace tem só `shared` e `client`; `server` entra no M2 | Não criar código morto antes da hora |
+| 11 | 2026-12-11 | Tudo fora da rua (calçada e miolo das quadras) fica na altura da calçada (0,15 m) | Um só degrau, que o character controller sobe sozinho (autostep) |
+| 12 | 2026-12-11 | Props desenhados com `InstancedMesh`; cenário estático mesclado por material; cores lisas viram cor por vértice | Passou de ~1.300 para ~140 draw calls no passe principal (meta: 150). O passe de sombra soma ~155 |
+| 13 | 2026-12-11 | Sombras: só da lua, `PCFShadowMap` 2048, área de 56 m seguindo o jogador | `PCFSoftShadowMap` foi removido no three r18x |
+| 14 | 2026-12-11 | Postes: 4 luzes reais remanejadas para os postes mais próximos; o resto é emissive + "poça de luz" aditiva no chão | Muitas PointLights pesam no shader; o truque engana bem |
+| 15 | 2026-12-11 | Colisores "finos" (postes, colunas, troncos, banquinhos) não seguram a câmera | Senão a câmera "pula" na cara do boneco a cada poste |
+| 16 | 2026-12-11 | Tropeço: 45% de chance ao bater **correndo** em objeto de até 25 kg; garrafa quebra com variação de velocidade > 4,5 m/s num passo; pouso acima de 12,5 m/s vira ragdoll | Valores de comédia, ajustáveis em `shared/src/constants.ts` e `rules.ts` |
+| 17 | 2026-12-11 | Levantar do ragdoll só com Espaço/A (depois de ~1 s) | Deitar na calçada é parte da graça; o jogador escolhe a hora |
+| 18 | 2026-12-11 | Sons do M1 sintetizados com Web Audio | Sem arquivos de áudio por enquanto; Howler.js e sons reais no M7 |
+| 19 | 2026-12-11 | Relógio anda 0,5 min de jogo por segundo, sem ciclo dia/noite | O ciclo completo (com ressaca no amanhecer) é do M6 |
+| 20 | 2026-12-11 | Nomes fictícios: Bairro Santo Caju, Bar do Sêo Zé, Mercadinho Arretado, Pensão Dona Ciça, Praça do Cajueiro, Espetinho do Tonho, Caju FC x Siri EC | Humor local sem usar marcas ou lugares reais |

@@ -235,4 +235,12 @@ Cada marco termina com: `npm run dev` funcionando, testes passando, README atual
 
 ---
 
-**Próximo passo:** com seu ok neste plano, começo o **M1**.
+## Status
+
+- [x] **M1**: bairro jogável sozinho (ver README)
+- [ ] M2: multiplayer
+- [ ] M3: economia, mercadinho, bebidas e embriaguez
+- [ ] M4: sinuca, TV e jukebox
+- [ ] M5: empregos
+- [ ] M6: casas, spawn, persistência e customização
+- [ ] M7: polimento e eventos
