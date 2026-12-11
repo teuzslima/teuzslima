@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { EmoteRede } from '@boteco/shared';
 
 /**
  * Esqueleto do boneco chibi e animação procedural.
@@ -32,7 +33,7 @@ export const PARTES: Record<Parte, DefParte> = {
   pernaD: { pivo: v(-0.12, 0.5, 0), offset: v(0, -0.25, 0), raio: 0.095, meiaAltura: 0.155, massa: 3, seguraTronco: false },
 };
 
-export type Emote = 'nenhum' | 'acenar' | 'dancar';
+export type Emote = EmoteRede;
 
 export interface ParamsPose {
   /** Fase do ciclo de passada (rad). */
@@ -72,6 +73,8 @@ export function novaPose(): Pose {
 const _e = new THREE.Euler();
 const _q = new THREE.Quaternion();
 const _v = new THREE.Vector3();
+const Q_DEITAR = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2);
+const DESLOCA_DEITAR = new THREE.Vector3(0, 0.26, 0.55);
 
 /** Calcula a pose animada (espaço da raiz). Escreve em `out` para não alocar por frame. */
 export function poseAnimada(p: ParamsPose, out: Pose = novaPose()): Pose {
@@ -89,6 +92,8 @@ export function poseAnimada(p: ParamsPose, out: Pose = novaPose()): Pose {
   let bracoDX = -s * passo * 0.9;
   let bracoEZ = 0.12 + 0.04 * Math.sin(p.t * 1.7);
   let bracoDZ = -0.12 - 0.04 * Math.sin(p.t * 1.7);
+  let baixar = 0;
+  let deitado = false;
 
   if (p.noAr) {
     pernaE = -0.45;
@@ -109,6 +114,37 @@ export function poseAnimada(p: ParamsPose, out: Pose = novaPose()): Pose {
     bracoEX = bracoDX = 0;
     pernaE = Math.max(0, Math.sin(b / 2)) * -0.5;
     pernaD = Math.max(0, -Math.sin(b / 2)) * -0.5;
+  } else if (p.emote === 'brindar') {
+    // garrafa erguida para o centro, com um "tim" no ritmo
+    const tim = Math.max(0, Math.sin(p.t * 5)) * 0.25;
+    bracoDX = -1.75 - tim;
+    bracoDZ = 0.4;
+    bracoEZ = 0.25;
+    bracoEX = -0.2;
+    cabecaX -= 0.1;
+  } else if (p.emote === 'sentar') {
+    baixar = 0.38;
+    bob = 0;
+    rolaZ = p.balanco * 0.5;
+    inclinaX = -0.12;
+    pernaE = pernaD = -1.45;
+    bracoEX = bracoDX = 0.55;
+    bracoEZ = 0.35;
+    bracoDZ = -0.35;
+    cabecaZ = Math.sin(p.t * 0.9) * 0.08;
+    cabecaX = 0.05;
+  } else if (p.emote === 'deitar') {
+    deitado = true;
+    bob = 0;
+    rolaZ = 0;
+    inclinaX = 0;
+    bracoEX = bracoDX = -2.9;
+    bracoEZ = 0.35;
+    bracoDZ = -0.35;
+    pernaE = 0;
+    pernaD = -0.18;
+    cabecaX = 0.15 + Math.sin(p.t * 0.6) * 0.05;
+    cabecaZ = 0;
   }
 
   if (p.empurrao > 0) {
@@ -170,6 +206,15 @@ export function poseAnimada(p: ParamsPose, out: Pose = novaPose()): Pose {
   colocar('bracoD', bracoDX, 0, bracoDZ);
   colocar('pernaE', pernaE, 0, 0);
   colocar('pernaD', pernaD, 0, 0);
+  if (baixar > 0) for (const k of PARTES_LISTA) out[k].pos.y -= baixar;
+  if (deitado) {
+    // deita de costas: gira tudo -90° em X (a cabeça vai para trás) e apoia no chão
+    for (const k of PARTES_LISTA) {
+      const o = out[k];
+      o.pos.applyQuaternion(Q_DEITAR).add(DESLOCA_DEITAR);
+      o.quat.premultiply(Q_DEITAR);
+    }
+  }
   return out;
 }
 

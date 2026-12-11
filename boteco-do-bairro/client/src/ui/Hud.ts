@@ -7,7 +7,9 @@ const CONTROLES_TECLADO = [
   ['E ou clique', 'empurrar'],
   ['F', 'se jogar no chão'],
   ['1', 'acenar'],
-  ['2', 'dançar'],
+  ['2 · 3', 'dançar · brindar'],
+  ['4 · 5', 'sentar · deitar'],
+  ['Enter', 'conversar'],
   ['C', 'acender / jogar fora o cigarro'],
   ['R', 'enrolar tabaco na seda'],
   ['Mouse', 'câmera · roda = zoom'],
@@ -20,7 +22,8 @@ const CONTROLES_PAD = [
   ['A', 'pular / levantar'],
   ['X', 'empurrar'],
   ['B', 'se jogar no chão'],
-  ['LB / Y', 'acenar / dançar'],
+  ['LB / Y / RB', 'acenar / dançar / brindar'],
+  ['D-pad ← / →', 'sentar / deitar'],
   ['D-pad ↑', 'acender / jogar fora o cigarro'],
   ['D-pad ↓', 'enrolar tabaco na seda'],
   ['Analógico dir.', 'câmera'],
@@ -37,6 +40,7 @@ export class Hud {
   private toastEl: HTMLDivElement;
   private bolsaEl: HTMLDivElement;
   private toastT = 0;
+  private ajudaT = 0;
   private bolsaAntes = '';
   private quadros = 0;
   private acumulado = 0;
@@ -59,8 +63,11 @@ export class Hud {
         <div class="cartao">
           <h1>BOTECO <span>do</span> BAIRRO</h1>
           <p>Noite de sexta no ${BAIRRO_NOME}. Bora dar um rolê.</p>
-          <button>Clique para entrar no bairro</button>
-          <small>Marco 1 · um jogador · multiplayer chega no M2</small>
+          <label for="nome-jogador">Seu apelido</label>
+          <input id="nome-jogador" maxlength="16" autocomplete="off" spellcheck="false" />
+          <div class="sala-info"></div>
+          <button>Entrar no bairro</button>
+          <small>Marco 2 · até 8 amigos por sala · mande o link para a turma</small>
         </div>
       </div>`;
     container.appendChild(this.raiz);
@@ -86,6 +93,19 @@ export class Hud {
 
   get elementoEntrada(): HTMLElement {
     return this.entrada;
+  }
+
+  get campoNome(): HTMLInputElement {
+    return this.entrada.querySelector('#nome-jogador')!;
+  }
+
+  /** Texto da sala na tela de entrada (sem HTML de terceiros: o código da sala é validado). */
+  infoSala(sala: string, estado: string): void {
+    const el = this.entrada.querySelector('.sala-info')!;
+    el.textContent = '';
+    const b = document.createElement('b');
+    b.textContent = sala;
+    el.append('Sala ', b, ` · ${estado}`);
   }
 
   /** Mensagem rápida no topo da tela. */
@@ -115,6 +135,7 @@ export class Hud {
   }
 
   alternarAjuda(): void {
+    this.ajudaT = -1;
     this.ajuda.classList.toggle('escondido');
   }
 
@@ -124,6 +145,17 @@ export class Hud {
 
   atualizar(dt: number, minutoDoDia: number, dica: string | null, usandoPad: boolean): void {
     this.relogio.textContent = formatClock(minutoDoDia);
+    // a ajuda some sozinha depois de um tempo jogando (H traz de volta)
+    if (this.ajudaT >= 0 && !this.entrada.classList.contains('escondido')) {
+      /* ainda na tela de entrada */
+    } else if (this.ajudaT >= 0) {
+      this.ajudaT += dt;
+      if (this.ajudaT > 25) {
+        this.ajudaT = -1;
+        this.ajuda.classList.add('escondido');
+        this.toast('Aperte H para ver os controles de novo');
+      }
+    }
     this.dica.textContent = dica ?? '';
     this.dica.classList.toggle('visivel', !!dica);
     if (usandoPad !== this.padAntes) {

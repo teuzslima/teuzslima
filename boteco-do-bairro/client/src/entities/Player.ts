@@ -1,11 +1,11 @@
 import * as THREE from 'three';
-import { GROUP, PLAYER, alturaChao, angleDelta, groups, hardLanding, moveVector, shouldStumble } from '@boteco/shared';
+import { GROUP, PLAYER, alturaChao, angleDelta, groups, hardLanding, moveVector, shouldStumble, type MsgMov } from '@boteco/shared';
 import { RAPIER, type Physics } from '../physics/Physics';
 import type { Input } from '../core/Input';
 import { tocar } from '../audio/Sfx';
 import { Character, type Aparencia } from './Character';
 import { Ragdoll } from './Ragdoll';
-import { novaPose, poseAnimada, type Emote, type ParamsPose } from './pose';
+import { PARTES_LISTA, novaPose, poseAnimada, type Emote, type ParamsPose } from './pose';
 import { Fumante } from '../gameplay/Fumante';
 import type { Fumaca } from '../render/Fumaca';
 import type { AssetRegistry } from '../assets/AssetRegistry';
@@ -17,6 +17,8 @@ export interface EventosPlayer {
   aoEmpurrar(origem: THREE.Vector3, dir: THREE.Vector3): void;
   /** Mensagem curta para o jogador (toast). */
   aviso(msg: string): void;
+  /** Levantou a garrafa para brindar. */
+  aoBrindar?(): void;
 }
 
 /**
@@ -28,6 +30,8 @@ export class Player {
   readonly fumante: Fumante;
   /** Mãos ocupadas (enrolando): não anda nem faz ações. */
   ocupado = false;
+  /** Digitando no chat: fica parado, sem ações (mas sem pose de enrolar). */
+  pausado = false;
   private enrolarPose = 0;
   private body: RAPIER.RigidBody;
   private collider: RAPIER.Collider;
@@ -41,6 +45,7 @@ export class Player {
   private fase = 0;
   private t = 0;
   private emote: Emote = 'nenhum';
+  private brindeT = 0;
   private empurraoT = 0;
   private cooldownTropeco = 0;
   private tempoCaido = 0;
@@ -115,7 +120,7 @@ export class Player {
     }
 
     // Ações (com as mãos ocupadas, o minijogo é quem lê o input)
-    const livre = !this.ocupado;
+    const livre = !this.ocupado && !this.pausado;
     if (livre && input.consumir('fumar')) this.fumante.alternar();
     if (livre && input.consumir('cair')) {
       const f = this.frente();
@@ -124,6 +129,17 @@ export class Player {
     }
     if (livre && input.consumir('acenar')) this.emote = this.emote === 'acenar' ? 'nenhum' : 'acenar';
     if (livre && input.consumir('dancar')) this.emote = this.emote === 'dancar' ? 'nenhum' : 'dancar';
+    if (livre && input.consumir('sentar')) this.emote = this.emote === 'sentar' ? 'nenhum' : 'sentar';
+    if (livre && input.consumir('deitar')) this.emote = this.emote === 'deitar' ? 'nenhum' : 'deitar';
+    if (livre && input.consumir('brindar')) {
+      this.emote = 'brindar';
+      this.brindeT = 2.2;
+      this.eventos.aoBrindar?.();
+    }
+    if (this.emote === 'brindar') {
+      this.brindeT -= dt;
+      if (this.brindeT <= 0) this.emote = 'nenhum';
+    }
     if (livre && input.consumir('empurrar') && this.empurraoT <= 0) {
       this.empurraoT = 0.4;
       this.emote = 'nenhum';
@@ -249,6 +265,7 @@ export class Player {
     pr.fumar = this.fumante.fumar;
     pr.tosse = this.fumante.tosse;
     pr.enrolar = this.enrolarPose;
+    this.char.comGarrafa = this.emote === 'brindar';
     this.char.aplicarPose(poseAnimada(pr, this.pose), dt);
   }
 
@@ -295,6 +312,33 @@ export class Player {
     this.pes.set(p.x, p.y, p.z);
     this.vel.set(0, 0, 0);
     this.noChao = false;
+  }
+
+  /** Estado para mandar à sala (20×/s). */
+  estadoRede(): MsgMov {
+    const pr = this.params;
+    let rag: number[] | undefined;
+    if (this.ragdoll) {
+      // no ragdoll as partes ficam em coordenadas do mundo (grupo na origem)
+      rag = [];
+      for (const k of PARTES_LISTA) {
+        const o = this.char.partes[k];
+        rag.push(o.position.x, o.position.y, o.position.z, o.quaternion.x, o.quaternion.y, o.quaternion.z, o.quaternion.w);
+      }
+    }
+    const r = (n: number) => Math.round(n * 1000) / 1000;
+    return {
+      p: [r(this.pes.x), r(this.pes.y), r(this.pes.z)],
+      yaw: r(this.yaw),
+      andar: r(pr.andar),
+      correr: r(pr.correr),
+      noAr: pr.noAr,
+      emote: this.emote,
+      fumando: this.fumante.fumo?.tipo ?? '',
+      fumar: r(this.fumante.fumar),
+      tosse: r(this.fumante.tosse),
+      rag: rag?.map(r),
+    };
   }
 
   frente(): THREE.Vector3 {

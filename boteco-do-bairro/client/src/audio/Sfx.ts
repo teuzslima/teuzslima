@@ -2,7 +2,7 @@
  * Efeitos sonoros sintetizados (Web Audio), para o M1 não depender de arquivos.
  * No M7 isso vira Howler.js com arquivos em /assets/audio.
  */
-type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando';
+type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando' | 'timtim' | 'mensagem';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -122,6 +122,16 @@ export function tocar(som: Som, vol = 1): void {
       break;
     case 'enrolando':
       filtrado(c, 'highpass', 2500, 0.06, 0.15 * vol);
+      break;
+    case 'timtim':
+      // duas garrafas batendo: dois "plins" agudos e um chiadinho de vidro
+      tom(c, 'sine', 2600, 2500, 0.35, 0.22 * vol);
+      tom(c, 'sine', 3900, 3800, 0.25, 0.1 * vol);
+      filtrado(c, 'highpass', 5000, 0.05, 0.12 * vol);
+      setTimeout(() => tom(c, 'sine', 2800, 2700, 0.3, 0.16 * vol), 90);
+      break;
+    case 'mensagem':
+      tom(c, 'sine', 880, 1100, 0.08, 0.08 * vol);
       break;
   }
 }

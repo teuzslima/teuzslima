@@ -53,4 +53,35 @@ describe('esqueleto chibi', () => {
     const p = poseAnimada({ fase: 0, andar: 0, correr: 0, noAr: false, emote: 'acenar', t: 0, empurrao: 0, balanco: 0 });
     expect(p.bracoD.pos.y).toBeGreaterThan(PARTES.bracoD.pivo.y);
   });
+
+  const base = { fase: 0, andar: 0, correr: 0, noAr: false, t: 1, empurrao: 0, balanco: 0 };
+  const menorY = (p: ReturnType<typeof poseParado>) =>
+    Math.min(
+      ...PARTES_LISTA.map((k) => {
+        const d = PARTES[k];
+        const eixo = new THREE.Vector3(0, d.meiaAltura, 0).applyQuaternion(p[k].quat);
+        return p[k].pos.y - Math.abs(eixo.y) - d.raio;
+      }),
+    );
+
+  it('sentado: pernas para a frente, perto do chão e sem atravessar', () => {
+    const p = poseAnimada({ ...base, emote: 'sentar' });
+    expect(p.pernaE.pos.z).toBeGreaterThan(0.15);
+    expect(p.tronco.pos.y).toBeLessThan(0.5);
+    expect(menorY(p)).toBeGreaterThan(-0.12);
+  });
+
+  it('deitado: corpo na horizontal, olhando para cima e acima do chão', () => {
+    const p = poseAnimada({ ...base, emote: 'deitar' });
+    expect(Math.abs(p.cabeca.pos.y - p.pernaE.pos.y)).toBeLessThan(0.35);
+    const frente = new THREE.Vector3(0, 0, 1).applyQuaternion(p.cabeca.quat);
+    expect(frente.y).toBeGreaterThan(0.8);
+    expect(menorY(p)).toBeGreaterThan(-0.12);
+  });
+
+  it('brindar ergue a mão direita na frente do peito', () => {
+    const p = poseAnimada({ ...base, emote: 'brindar' });
+    expect(p.bracoD.pos.z).toBeGreaterThan(0.1);
+    expect(p.bracoD.pos.y).toBeGreaterThan(0.9);
+  });
 });

@@ -94,3 +94,77 @@ body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; user-select: 
   border-radius: 7px; padding: 0 7px; box-shadow: 0 2px 0 #b08d57;
 }
 .enrolar small { display: block; margin-top: 6px; opacity: .55; }
+
+/* ── social: nomes, balões, chat, sala (M2) ── */
+.social { position: fixed; inset: 0; pointer-events: none; }
+.social-etiquetas { position: absolute; inset: 0; overflow: hidden; }
+.etiqueta { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; will-change: transform; }
+.etiqueta .nome {
+  font-weight: 800; font-size: 17px; padding: 0 10px; border-radius: 999px; white-space: nowrap;
+  background: rgba(24, 14, 44, .7); color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.4);
+}
+.etiqueta .balao {
+  max-width: 260px; padding: 6px 12px; border-radius: 16px; background: #fff; color: #241640; font-weight: 600; font-size: 16px;
+  line-height: 1.25; text-align: center; box-shadow: 0 4px 0 rgba(0,0,0,.3); position: relative; word-wrap: break-word;
+  opacity: 0; transform: translateY(6px) scale(.9); transition: opacity .2s, transform .2s;
+}
+.etiqueta .balao::after {
+  content: ''; position: absolute; left: 50%; bottom: -8px; margin-left: -8px;
+  border: 8px solid transparent; border-bottom: 0; border-top-color: #fff;
+}
+.etiqueta .balao.visivel { opacity: 1; transform: none; }
+.etiqueta .balao:empty { display: none; }
+
+.chat { position: absolute; left: 16px; top: 96px; width: min(420px, 60vw); }
+.chat-log { display: flex; flex-direction: column; gap: 2px; }
+.chat-linha {
+  align-self: flex-start; padding: 2px 10px; border-radius: 10px; background: rgba(24, 14, 44, .62); font-size: 16px;
+  transition: opacity 1.5s; text-shadow: 0 2px 0 rgba(0,0,0,.35); word-wrap: break-word; max-width: 100%;
+}
+.chat-linha b { color: #ffcf4a; }
+.chat-linha.minha b { color: #7ee0ff; }
+.chat-linha.sistema { color: #ffd9a0; font-style: italic; }
+.chat-linha.velha { opacity: 0; }
+.chat-caixa { margin-top: 6px; pointer-events: auto; }
+.chat-caixa input {
+  width: 100%; font-family: inherit; font-size: 17px; font-weight: 600; padding: 6px 12px; border-radius: 12px;
+  border: 3px solid #ffcf4a; background: rgba(24, 14, 44, .9); color: #fff; outline: none;
+}
+.chat-caixa.escondido, .sala.escondido { display: none; }
+
+.sala {
+  position: absolute; top: 14px; right: 18px; padding: 6px 12px; border-radius: 14px; text-align: right;
+  background: rgba(24, 14, 44, .72); border: 3px solid #ffcf4a; font-weight: 600; font-size: 15px; pointer-events: auto;
+}
+.sala b { color: #ffcf4a; }
+.sala-ponto { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #51cf66; box-shadow: 0 0 8px #51cf66; }
+.sala button {
+  margin-top: 4px; font-family: inherit; font-weight: 800; font-size: 13px; padding: 2px 12px; border: 0; border-radius: 999px;
+  background: #ff6b8b; color: #fff; box-shadow: 0 3px 0 #a3324f; cursor: pointer;
+}
+.hud-fps { top: 86px !important; }
+
+.cartao label { display: block; font-size: 15px; opacity: .85; margin-bottom: 4px; }
+.cartao input {
+  font-family: inherit; font-size: 20px; font-weight: 600; text-align: center; padding: 6px 14px; border-radius: 14px; width: 260px;
+  border: 3px solid #ffcf4a; background: #2a1a4a; color: #fff; outline: none; margin-bottom: 14px; cursor: text;
+}
+.cartao .sala-info { font-size: 15px; margin: -6px 0 14px; opacity: .85; }
+.cartao .sala-info b { color: #ffcf4a; }
+
+.timtim {
+  position: absolute; left: 0; top: 0; font-weight: 800; font-size: 34px; color: #ffcf4a; white-space: nowrap;
+  text-shadow: 3px 0 #3a1d0e, -3px 0 #3a1d0e, 0 3px #3a1d0e, 0 -3px #3a1d0e; animation: timtim 1.6s ease-out forwards;
+}
+@keyframes timtim {
+  0% { opacity: 0; margin-top: 10px; scale: .6; }
+  15% { opacity: 1; scale: 1.15; }
+  30% { scale: 1; }
+  100% { opacity: 0; margin-top: -60px; }
+}
+@media (max-height: 760px) {
+  .hud-ajuda { font-size: 12px; padding: 8px 12px 6px; min-width: 0; }
+  .hud-ajuda h3 { font-size: 14px; }
+  .hud-ajuda div { line-height: 1.35; }
+  .chat { top: 80px; }
+}

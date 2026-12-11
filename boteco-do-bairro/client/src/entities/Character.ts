@@ -3,6 +3,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { aparenciaAleatoria, type Aparencia } from '@boteco/shared';
 import { PARTES, PARTES_LISTA, novaPose, type Parte, type Pose } from './pose';
 import { mesclarEstaticos } from '../render/merge';
+import { garrafa } from '../world/modelos';
 
 export { aparenciaAleatoria, type Aparencia };
 
@@ -78,6 +79,8 @@ export class Character {
   private blendDe: Pose | null = null;
   private blendT = 1;
   private readonly blendDur = 0.7;
+  /** Garrafa na mão direita (brinde). */
+  private garrafaMao: THREE.Object3D;
 
   constructor(readonly aparencia: Aparencia) {
     for (const k of PARTES_LISTA) {
@@ -106,6 +109,22 @@ export class Character {
     this.montarBracos(a, m);
     this.montarPernas(a, m);
     for (const k of PARTES_LISTA) mesclarEstaticos(this.partes[k]);
+    // depois da mescla: a garrafa liga e desliga
+    this.garrafaMao = new THREE.Group();
+    const g = garrafa();
+    g.scale.setScalar(1.5);
+    g.position.set(0, -0.17, 0);
+    this.garrafaMao.add(g);
+    this.garrafaMao.position.set(0, -PARTES.bracoD.meiaAltura - PARTES.bracoD.raio * 0.6, 0.02);
+    this.garrafaMao.rotation.x = Math.PI - 0.6; // gargalo saindo do punho, inclinado para a frente
+    this.garrafaMao.name = 'garrafa_mao';
+    this.garrafaMao.visible = false;
+    this.partes.bracoD.add(this.garrafaMao);
+  }
+
+  /** Mostra/esconde a garrafa na mão direita. */
+  set comGarrafa(v: boolean) {
+    this.garrafaMao.visible = v;
   }
 
   private montarTronco(a: Aparencia, m: Record<string, THREE.Material>) {
