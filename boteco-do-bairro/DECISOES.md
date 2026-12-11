@@ -28,3 +28,4 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 22 | 2026-12-11 | Efeitos do fumo: correr 20% mais lento enquanto fuma e tosse aleatória (mais com enrolado torto). Sem bônus de "status" | Tom de comédia sem glamourizar; aviso de saúde sempre visível no painel |
 | 23 | 2026-12-11 | Minijogo de enrolar: o material é gasto ao começar (só volta se desistir antes de mexer no tabaco) | Cria risco e graça (rasgar a seda dói) |
 | 24 | 2026-12-11 | Personagem para o Tripo3D: peças separadas (cabeça, tronco, braço, perna, cabelos), com a pele em cinza claro pintada pelo código | Encaixa direto no ragdoll de 6 partes e permite customizar tom de pele, cabelo e roupa |
+| 25 | 2026-12-11 | Modelos 3D dos props feitos em código (`client/src/world/modelos.ts`) em vez de IA paga; marca da cerveja fictícia "Siri Lager" | Tripo não exporta sem plano; modelos em código são leves, instanciáveis e sem marca real |

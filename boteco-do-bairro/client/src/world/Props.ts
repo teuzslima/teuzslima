@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { GROUP, groups, shouldBreak, type PropSpawn, type TipoProp } from '@boteco/shared';
 import { RAPIER, type Physics } from '../physics/Physics';
-import { mat, caixa, type AssetRegistry } from '../assets/AssetRegistry';
+import type { AssetRegistry } from '../assets/AssetRegistry';
+import * as M from './modelos';
 import { tocar } from '../audio/Sfx';
 import { mesclarEstaticos } from '../render/merge';
 
@@ -32,7 +33,7 @@ interface Caco {
 type Forma = { tipo: 'caixa'; h: [number, number, number]; c: [number, number, number] } | { tipo: 'cilindro'; meia: number; r: number; c: [number, number, number] } | { tipo: 'cone'; meia: number; r: number; c: [number, number, number] };
 
 const FISICA: Record<TipoProp, { massa: number; formas: Forma[]; atrito?: number; quica?: number }> = {
-  garrafa: { massa: 0.45, formas: [{ tipo: 'cilindro', meia: 0.12, r: 0.04, c: [0, 0.12, 0] }], quica: 0.2 },
+  garrafa: { massa: 0.45, formas: [{ tipo: 'cilindro', meia: 0.127, r: 0.039, c: [0, 0.127, 0] }], quica: 0.2 },
   cone: {
     massa: 1.8,
     formas: [
@@ -43,9 +44,11 @@ const FISICA: Record<TipoProp, { massa: number; formas: Forma[]; atrito?: number
   cadeira_plastico: {
     massa: 2.5,
     formas: [
-      { tipo: 'caixa', h: [0.22, 0.03, 0.22], c: [0, 0.45, 0] },
-      { tipo: 'caixa', h: [0.22, 0.2, 0.03], c: [0, 0.68, -0.2] },
-      { tipo: 'caixa', h: [0.2, 0.21, 0.2], c: [0, 0.21, 0] },
+      { tipo: 'caixa', h: [0.25, 0.03, 0.24], c: [0, 0.44, 0.02] },
+      { tipo: 'caixa', h: [0.24, 0.18, 0.03], c: [0, 0.64, -0.24] },
+      { tipo: 'caixa', h: [0.23, 0.2, 0.21], c: [0, 0.21, 0] },
+      { tipo: 'caixa', h: [0.03, 0.03, 0.17], c: [0.28, 0.63, 0.04] },
+      { tipo: 'caixa', h: [0.03, 0.03, 0.17], c: [-0.28, 0.63, 0.04] },
     ],
   },
   mesa_plastico: {
@@ -55,114 +58,31 @@ const FISICA: Record<TipoProp, { massa: number; formas: Forma[]; atrito?: number
       { tipo: 'caixa', h: [0.3, 0.35, 0.3], c: [0, 0.35, 0] },
     ],
   },
-  caixa_cerveja: { massa: 9, formas: [{ tipo: 'caixa', h: [0.2, 0.15, 0.15], c: [0, 0.15, 0] }] },
+  caixa_cerveja: { massa: 9, formas: [{ tipo: 'caixa', h: [0.21, 0.15, 0.155], c: [0, 0.15, 0] }] },
   lixeira: { massa: 6, formas: [{ tipo: 'cilindro', meia: 0.4, r: 0.26, c: [0, 0.4, 0] }] },
   viatura: {
     massa: 900,
     atrito: 0.9,
     formas: [
-      { tipo: 'caixa', h: [0.9, 0.38, 2.1], c: [0, 0.6, 0] },
-      { tipo: 'caixa', h: [0.8, 0.32, 1.1], c: [0, 1.3, -0.15] },
+      { tipo: 'caixa', h: [0.89, 0.3, 2.07], c: [0, 0.62, 0] },
+      { tipo: 'caixa', h: [0.8, 0.3, 1.07], c: [0, 1.15, -0.25] },
     ],
   },
 };
 
-/** Placeholders procedurais de cada prop (trocáveis por .glb, ver ASSETS.md). */
+/** Modelos procedurais de cada prop (trocáveis por .glb, ver ASSETS.md). */
+const MODELOS: Record<TipoProp, () => THREE.Group> = {
+  garrafa: M.garrafa,
+  cone: M.cone,
+  cadeira_plastico: M.cadeiraPlastico,
+  mesa_plastico: M.mesaPlastico,
+  caixa_cerveja: M.caixaCerveja,
+  lixeira: M.lixeira,
+  viatura: M.viatura,
+};
+
 function placeholder(tipo: TipoProp): THREE.Object3D {
-  const g = new THREE.Group();
-  switch (tipo) {
-    case 'garrafa': {
-      const vidro = new THREE.MeshStandardMaterial({ color: '#2f7d32', roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 });
-      const corpo = new THREE.Mesh(GEO.garrafaCorpo, vidro);
-      corpo.position.y = 0.08;
-      const gargalo = new THREE.Mesh(GEO.garrafaGargalo, vidro);
-      gargalo.position.y = 0.2;
-      const rotulo = new THREE.Mesh(GEO.garrafaRotulo, mat('#f1e3b3'));
-      rotulo.position.y = 0.08;
-      g.add(corpo, gargalo, rotulo);
-      break;
-    }
-    case 'cone': {
-      const laranja = mat('#ff6a1a', { rough: 0.5 });
-      const base = caixa(0.4, 0.04, 0.4, laranja, 0, 0.02, 0);
-      const corpo = new THREE.Mesh(GEO.cone, laranja);
-      corpo.position.y = 0.34;
-      const faixa = new THREE.Mesh(GEO.coneFaixa, mat('#f8f9fa', { emissive: '#ffffff', emissiveIntensity: 0.25 }));
-      faixa.position.y = 0.36;
-      g.add(base, corpo, faixa);
-      break;
-    }
-    case 'cadeira_plastico': {
-      const m = mat('#f7c600', { rough: 0.4 }); // amarela, a cadeira oficial do boteco
-      g.add(caixa(0.46, 0.05, 0.46, m, 0, 0.45, 0), caixa(0.46, 0.4, 0.04, m, 0, 0.68, -0.21));
-      for (const [x, z] of [
-        [0.19, 0.19],
-        [-0.19, 0.19],
-        [0.19, -0.19],
-        [-0.19, -0.19],
-      ])
-        g.add(caixa(0.05, 0.44, 0.05, m, x, 0.22, z));
-      break;
-    }
-    case 'mesa_plastico': {
-      const m = mat('#f7c600', { rough: 0.4 });
-      g.add(caixa(0.82, 0.05, 0.82, m, 0, 0.73, 0));
-      for (const [x, z] of [
-        [0.34, 0.34],
-        [-0.34, 0.34],
-        [0.34, -0.34],
-        [-0.34, -0.34],
-      ])
-        g.add(caixa(0.06, 0.7, 0.06, m, x, 0.35, z));
-      // logo de cervejaria fictícia
-      const logo = caixa(0.3, 0.01, 0.3, mat('#d62828'), 0, 0.76, 0);
-      g.add(logo);
-      break;
-    }
-    case 'caixa_cerveja': {
-      g.add(caixa(0.4, 0.3, 0.3, mat('#d62828', { rough: 0.5 }), 0, 0.15, 0));
-      g.add(caixa(0.41, 0.06, 0.31, mat('#ffd43b'), 0, 0.22, 0));
-      // tampinhas das garrafas aparecendo
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) g.add(caixa(0.06, 0.04, 0.06, mat('#c9a227', { metal: 0.6, rough: 0.3 }), -0.15 + i * 0.1, 0.31, -0.1 + j * 0.1));
-      break;
-    }
-    case 'lixeira': {
-      const corpo = new THREE.Mesh(GEO.lixeira, mat('#2b8a3e', { rough: 0.5 }));
-      corpo.position.y = 0.4;
-      corpo.castShadow = true;
-      const tampa = new THREE.Mesh(GEO.lixeiraTampa, mat('#237032'));
-      tampa.position.y = 0.82;
-      g.add(corpo, tampa);
-      break;
-    }
-    case 'viatura': {
-      const branco = mat('#f1f3f5', { rough: 0.35, metal: 0.2 });
-      const azul = mat('#1f3a68', { rough: 0.4 });
-      g.add(caixa(1.8, 0.76, 4.2, branco, 0, 0.6, 0));
-      g.add(caixa(1.82, 0.22, 4.22, azul, 0, 0.62, 0)); // faixa azul (fictícia, sem brasão)
-      g.add(caixa(1.6, 0.64, 2.2, mat('#2a2f3a', { rough: 0.1, metal: 0.4 }), 0, 1.3, -0.15));
-      g.add(caixa(1.62, 0.08, 2.0, branco, 0, 1.64, -0.15));
-      // giroflex
-      g.add(caixa(0.4, 0.12, 0.22, mat('#ff3b3b', { emissive: '#ff2020', emissiveIntensity: 2.5 }), -0.25, 1.74, -0.15));
-      g.add(caixa(0.4, 0.12, 0.22, mat('#3b7bff', { emissive: '#2060ff', emissiveIntensity: 2.5 }), 0.25, 1.74, -0.15));
-      for (const [x, z] of [
-        [0.88, 1.35],
-        [-0.88, 1.35],
-        [0.88, -1.35],
-        [-0.88, -1.35],
-      ]) {
-        const roda = new THREE.Mesh(GEO.roda, mat('#16161a', { rough: 0.9 }));
-        roda.rotation.z = Math.PI / 2;
-        roda.position.set(x, 0.32, z);
-        roda.castShadow = true;
-        g.add(roda);
-      }
-      // faróis
-      g.add(caixa(0.4, 0.14, 0.04, mat('#fff7d6', { emissive: '#fff2c0', emissiveIntensity: 1.5 }), 0.55, 0.75, 2.11));
-      g.add(caixa(0.4, 0.14, 0.04, mat('#fff7d6', { emissive: '#fff2c0', emissiveIntensity: 1.5 }), -0.55, 0.75, 2.11));
-      break;
-    }
-  }
+  const g = MODELOS[tipo]();
   g.traverse((o) => {
     if ((o as THREE.Mesh).isMesh) o.castShadow = o.receiveShadow = true;
   });
@@ -171,14 +91,6 @@ function placeholder(tipo: TipoProp): THREE.Object3D {
 }
 
 const GEO = {
-  garrafaCorpo: new THREE.CylinderGeometry(0.038, 0.04, 0.16, 12),
-  garrafaGargalo: new THREE.CylinderGeometry(0.014, 0.032, 0.1, 10),
-  garrafaRotulo: new THREE.CylinderGeometry(0.041, 0.041, 0.07, 12),
-  cone: new THREE.ConeGeometry(0.16, 0.6, 16),
-  coneFaixa: new THREE.CylinderGeometry(0.095, 0.115, 0.08, 16),
-  lixeira: new THREE.CylinderGeometry(0.26, 0.23, 0.8, 16),
-  lixeiraTampa: new THREE.CylinderGeometry(0.28, 0.28, 0.06, 16),
-  roda: new THREE.CylinderGeometry(0.32, 0.32, 0.22, 16),
   caco: new THREE.TetrahedronGeometry(0.035),
 };
 
@@ -196,7 +108,7 @@ const ID_VISUAL: Record<TipoProp, string> = {
 export class Props {
   private lista: Prop[] = [];
   private cacos: Caco[] = [];
-  private matCaco = new THREE.MeshStandardMaterial({ color: '#3fa34d', roughness: 0.1, transparent: true, opacity: 0.85 });
+  private matCaco = new THREE.MeshStandardMaterial({ color: '#8a4a16', roughness: 0.1, transparent: true, opacity: 0.85 });
   private _q = new THREE.Quaternion();
   private _e = new THREE.Euler();
   private _m = new THREE.Matrix4();

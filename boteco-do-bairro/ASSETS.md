@@ -20,6 +20,7 @@ Para trocar por um modelo de verdade:
 - **Materiais:** PBR simples (cor base + rugosidade). Brilho próprio (letreiros, lâmpadas) vai em `emissive`.
 - **Texturas:** até 1024² (objetos pequenos até 512²). Embutidas no `.glb`.
 - **Orçamento de polígonos:** respeite a coluna "Tris". Objetos repetidos muitas vezes (garrafa, cone) precisam ser leves.
+- **Modelos atuais:** os placeholders já são modelos procedurais detalhados em `client/src/world/modelos.ts` (cadeira monobloco com braço, mesa com logo, garrafa 600 ml âmbar, engradado, cone, lixeira, viatura). Um `.glb` só precisa ser melhor que eles.
 
 ## Objetos físicos (props)
 
@@ -29,9 +30,9 @@ São desenhados com instancing. Com `.glb`, cada cópia vira um objeto separado 
 |---|---|---|---|---|
 | `garrafa` | garrafa de cerveja 600 ml, vidro verde ou âmbar, rótulo | 0,08 × 0,25 × 0,08 | ≤ 300 | pivô na base; ~60 cópias |
 | `cone` | cone de trânsito laranja com faixa refletiva | 0,40 × 0,64 × 0,40 | ≤ 300 | base quadrada |
-| `cadeira_plastico` | cadeira de plástico amarela de bar | 0,46 × 0,88 × 0,46 | ≤ 800 | encosto em −Z |
-| `mesa_plastico` | mesa de plástico amarela, logo de cerveja fictícia | 0,82 × 0,76 × 0,82 | ≤ 800 | |
-| `caixa_cerveja` | engradado plástico vermelho com garrafas | 0,40 × 0,32 × 0,30 | ≤ 1000 | empilhável |
+| `cadeira_plastico` | cadeira de plástico amarela de bar | 0,58 × 0,82 × 0,50 (monobloco com braços) | ≤ 800 | encosto em −Z |
+| `mesa_plastico` | mesa de plástico amarela, logo de cerveja fictícia | 0,74 × 0,75 × 0,74 | ≤ 800 | |
+| `caixa_cerveja` | engradado plástico vermelho com garrafas | 0,42 × 0,32 × 0,31 | ≤ 1000 | empilhável |
 | `lixeira` | lixeira verde de calçada com tampa | 0,56 × 0,85 × 0,56 | ≤ 600 | |
 | `viatura` | viatura fictícia da Guarda Municipal (branca e azul, giroflex) | 1,80 × 1,80 × 4,20 | ≤ 6000 | **sem brasões ou insígnias reais**; frente em +Z |
 

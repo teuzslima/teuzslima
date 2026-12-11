@@ -106,6 +106,27 @@ export class Character {
       boch.lookAt(boch.position.clone().multiplyScalar(2));
       cab.add(boch);
     }
+    // orelhas, sobrancelhas e narizinho
+    const mSobr = std(a.cabelo, 0.8);
+    for (const s of [1, -1]) {
+      const orelha = esfera(0.075, mPele, 12);
+      orelha.scale.set(0.55, 1, 0.8);
+      orelha.position.set(s * (c.raio - 0.01), -0.02, -0.01);
+      cab.add(orelha);
+      const dentro = esfera(0.045, mBochecha, 10);
+      dentro.scale.set(0.4, 1, 0.7);
+      dentro.position.set(s * (c.raio + 0.02), -0.02, 0.005);
+      cab.add(dentro);
+      const sobr = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.055, 3, 8), mSobr);
+      sobr.rotation.z = Math.PI / 2 - s * 0.18;
+      sobr.position.set(s * 0.12, 0.115, c.raio - 0.035);
+      sobr.rotation.y = s * 0.3;
+      cab.add(sobr);
+    }
+    const nariz = esfera(0.03, mPele, 10);
+    nariz.scale.set(1.2, 0.9, 0.8);
+    nariz.position.set(0, -0.04, c.raio - 0.005);
+    cab.add(nariz);
     const boca = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.012, 6, 12, Math.PI), mPreto);
     boca.rotation.z = Math.PI;
     boca.position.set(0, -0.1, c.raio - 0.012);
@@ -156,6 +177,9 @@ export class Character {
       const mao = esfera(d.raio * 1.25, mPele, 12);
       mao.position.y = -d.meiaAltura - d.raio * 0.6;
       p.add(mao);
+      const dedao = esfera(d.raio * 0.5, mPele, 8);
+      dedao.position.set(0, -d.meiaAltura - d.raio * 0.4, d.raio * 0.85);
+      p.add(dedao);
     }
 
     // Pernas: calça + tênis
