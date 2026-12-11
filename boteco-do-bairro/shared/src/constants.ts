@@ -29,6 +29,8 @@ export const GROUP = {
   DEBRIS: 1 << 4,
   /** Cenário fino (postes, colunas): colide com tudo, mas não empurra a câmera. */
   FINO: 1 << 5,
+  /** Só existe para a câmera (copas de árvore): não colide com nada físico. */
+  CAMERA: 1 << 6,
 } as const;
 
 /** Monta um InteractionGroups do Rapier: 16 bits de pertencimento + 16 bits de filtro. */

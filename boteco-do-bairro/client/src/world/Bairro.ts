@@ -801,6 +801,7 @@ export class Bairro {
       a.rotation.y = this.r() * Math.PI * 2;
       this.add(a);
       this.fisica.addStaticCylinder(ax, H + 1.2, az, 1.2, 0.26 * s, true);
+      this.fisica.addCameraBlocker(ax, H + 3.0 * s, az, 1.5 * s);
     }
 
     // Barraca do churrasquinho

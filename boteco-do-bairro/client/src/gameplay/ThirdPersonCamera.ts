@@ -36,7 +36,7 @@ export class ThirdPersonCamera {
 
     const cp = Math.cos(this.pitch);
     const dir = new THREE.Vector3(Math.sin(this.yaw) * cp, Math.sin(this.pitch), Math.cos(this.yaw) * cp);
-    const hit = this.fisica.raycastWorld(this.foco.x, this.foco.y, this.foco.z, dir.x, dir.y, dir.z, this.dist);
+    const hit = this.fisica.raycastCamera(this.foco.x, this.foco.y, this.foco.z, dir.x, dir.y, dir.z, this.dist);
     const d = cameraDistance(this.dist, hit);
     // aproxima rápido (para não atravessar parede) e afasta devagar
     this.distAtual = d < this.distAtual ? d : THREE.MathUtils.lerp(this.distAtual, d, 1 - Math.exp(-dt * 4));

@@ -18,7 +18,7 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 12 | 2026-12-11 | Props desenhados com `InstancedMesh`; cenário estático mesclado por material; cores lisas viram cor por vértice | Passou de ~1.300 para ~140 draw calls no passe principal (meta: 150). O passe de sombra soma ~155 |
 | 13 | 2026-12-11 | Sombras: só da lua, `PCFShadowMap` 2048, área de 56 m seguindo o jogador | `PCFSoftShadowMap` foi removido no three r18x |
 | 14 | 2026-12-11 | Postes: 4 luzes reais remanejadas para os postes mais próximos; o resto é emissive + "poça de luz" aditiva no chão | Muitas PointLights pesam no shader; o truque engana bem |
-| 15 | 2026-12-11 | Colisores "finos" (postes, colunas, troncos, banquinhos) não seguram a câmera | Senão a câmera "pula" na cara do boneco a cada poste |
+| 15 | 2026-12-11 | Colisores "finos" (postes, colunas, troncos, banquinhos) não seguram a câmera | Senão a câmera "pula" na cara do boneco a cada poste. Copas de árvore têm o efeito contrário: uma esfera que só a câmera enxerga (grupo `CAMERA`), para a câmera não ficar presa atrás das folhas |
 | 16 | 2026-12-11 | Tropeço: 45% de chance ao bater **correndo** em objeto de até 25 kg; garrafa quebra com variação de velocidade > 4,5 m/s num passo; pouso acima de 12,5 m/s vira ragdoll | Valores de comédia, ajustáveis em `shared/src/constants.ts` e `rules.ts` |
 | 17 | 2026-12-11 | Levantar do ragdoll só com Espaço/A (depois de ~1 s) | Deitar na calçada é parte da graça; o jogador escolhe a hora |
 | 18 | 2026-12-11 | Sons do M1 sintetizados com Web Audio | Sem arquivos de áudio por enquanto; Howler.js e sons reais no M7 |

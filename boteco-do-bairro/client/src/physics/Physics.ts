@@ -36,7 +36,19 @@ export class Physics {
     );
   }
 
-  /** Raio só contra o cenário estático (câmera, chão). Retorna a distância ou null. */
+  /** Esfera que só segura a câmera (ex.: copa de árvore). Não interage com corpos. */
+  addCameraBlocker(cx: number, cy: number, cz: number, r: number): RAPIER.Collider {
+    return this.world.createCollider(RAPIER.ColliderDesc.ball(r).setTranslation(cx, cy, cz).setCollisionGroups(groups(GROUP.CAMERA, GROUP.CAMERA)));
+  }
+
+  /** Raio contra o cenário estático e os bloqueadores de câmera. Retorna a distância ou null. */
+  raycastCamera(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number): number | null {
+    const ray = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz });
+    const hit = this.world.castRay(ray, max, true, undefined, groups(0xffff, GROUP.WORLD | GROUP.CAMERA));
+    return hit ? hit.timeOfImpact : null;
+  }
+
+  /** Raio só contra o cenário estático (chão, paredes). Retorna a distância ou null. */
   raycastWorld(ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, max: number): number | null {
     const ray = new RAPIER.Ray({ x: ox, y: oy, z: oz }, { x: dx, y: dy, z: dz });
     const hit = this.world.castRay(ray, max, true, undefined, groups(0xffff, GROUP.WORLD));
