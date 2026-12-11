@@ -1,0 +1,56 @@
+@import '@fontsource/baloo-2/600.css';
+@import '@fontsource/baloo-2/800.css';
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #120c24; }
+body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; user-select: none; }
+#app, canvas { display: block; width: 100vw; height: 100vh; }
+
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud-topo { position: absolute; top: 14px; left: 18px; text-shadow: 0 3px 0 rgba(0,0,0,.45); }
+.hud-logo { font-weight: 800; font-size: 30px; letter-spacing: .5px; color: #ffcf4a; line-height: 1;
+  text-shadow: 2px 0 #3a1d0e, -2px 0 #3a1d0e, 0 2px #3a1d0e, 0 -2px #3a1d0e, 0 4px 0 rgba(0,0,0,.45); }
+.hud-logo span, h1 span { color: #ff6b8b; font-size: .7em; }
+.hud-local { font-weight: 600; font-size: 17px; opacity: .92; }
+
+.hud-ajuda {
+  position: absolute; bottom: 16px; left: 16px; padding: 12px 16px 10px;
+  background: rgba(24, 14, 44, .72); border: 3px solid #ffcf4a; border-radius: 18px;
+  font-size: 15px; min-width: 250px; box-shadow: 0 6px 0 rgba(0,0,0,.35);
+}
+.hud-ajuda h3 { margin: 0 0 4px; font-size: 18px; color: #ffcf4a; }
+.hud-ajuda div { display: flex; gap: 10px; align-items: center; line-height: 1.55; }
+.hud-ajuda kbd {
+  font-family: inherit; font-weight: 800; font-size: 13px; background: #fff; color: #2b1a12;
+  border-radius: 8px; padding: 0 8px; min-width: 64px; text-align: center; box-shadow: 0 3px 0 #b08d57;
+}
+.escondido { display: none !important; }
+
+.hud-dica {
+  position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%) scale(.9);
+  background: #ffcf4a; color: #2b1a12; font-weight: 800; font-size: 24px; padding: 8px 22px;
+  border-radius: 999px; box-shadow: 0 6px 0 #a4661c; opacity: 0; transition: opacity .2s, transform .2s;
+}
+.hud-dica.visivel { opacity: 1; transform: translateX(-50%) scale(1); }
+
+.hud-fps { position: absolute; top: 14px; right: 18px; font-weight: 800; opacity: 0; }
+.hud-fps.visivel { opacity: .85; }
+
+.hud-entrada {
+  position: absolute; inset: 0; display: grid; place-items: center; pointer-events: auto; cursor: pointer;
+  background: radial-gradient(ellipse at center, rgba(30,15,60,.35), rgba(10,5,25,.8));
+}
+.cartao {
+  text-align: center; background: rgba(24, 14, 44, .85); border: 4px solid #ffcf4a; border-radius: 28px;
+  padding: 28px 40px 22px; box-shadow: 0 10px 0 rgba(0,0,0,.4); max-width: 90vw;
+}
+.cartao h1 { margin: 0; font-size: 56px; line-height: 1; color: #ffcf4a;
+  text-shadow: 3px 0 #3a1d0e, -3px 0 #3a1d0e, 0 3px #3a1d0e, 0 -3px #3a1d0e, 0 6px 0 rgba(0,0,0,.4); }
+.cartao p { font-size: 20px; margin: 10px 0 18px; }
+.cartao button {
+  font-family: inherit; font-weight: 800; font-size: 22px; padding: 10px 28px; border: 0; border-radius: 999px;
+  background: #ff6b8b; color: #fff; box-shadow: 0 6px 0 #a3324f; cursor: pointer;
+}
+.cartao button:hover { transform: translateY(-2px); }
+.cartao small { display: block; margin-top: 14px; opacity: .7; font-size: 14px; }
+.carregando { position: fixed; inset: 0; display: grid; place-items: center; font-size: 28px; font-weight: 800; color: #ffcf4a; }
