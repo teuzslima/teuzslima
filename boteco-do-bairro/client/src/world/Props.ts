@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { GROUP, groups, shouldBreak, type PropSpawn, type TipoProp } from '@boteco/shared';
+import { GROUP, SALA, groups, shouldBreak, type PoseProp, type PropSpawn, type TipoProp } from '@boteco/shared';
+import type { Rede } from '../net/Rede';
 import { RAPIER, type Physics } from '../physics/Physics';
 import type { AssetRegistry } from '../assets/AssetRegistry';
 import * as M from './modelos';
@@ -7,6 +8,8 @@ import { tocar } from '../audio/Sfx';
 import { mesclarEstaticos } from '../render/merge';
 
 interface Prop {
+  /** Id estável na sala: o índice em PROPS (o layout é o mesmo para todo mundo). */
+  id: string;
   tipo: TipoProp;
   body: RAPIER.RigidBody;
   /** Visual individual (só quando há .glb para o tipo); senão usa instância. */
@@ -14,6 +17,13 @@ interface Prop {
   idx: number;
   velAntes: { x: number; y: number; z: number };
   vivo: boolean;
+  /** Eu estou simulando e transmitindo (posse pedida ao servidor). */
+  meu: boolean;
+  pedidoEm: number;
+  /** Outro jogador simula: aqui ele vira cinemático e segue a pose recebida. */
+  remoto: boolean;
+  alvo: PoseProp | null;
+  ultimoSeq: number;
 }
 
 /** Todas as cópias de um tipo de prop desenhadas com InstancedMesh (1 draw call por material). */
@@ -116,6 +126,11 @@ export class Props {
   private _um = new THREE.Vector3(1, 1, 1);
   private static ZERO = new THREE.Matrix4().makeScale(0, 0, 0);
   private lotes = new Map<TipoProp, Lote>();
+  private porId = new Map<string, Prop>();
+  private proximoId = 0;
+  private rede: Rede | null = null;
+  private envioT = 0;
+  private _q2 = new THREE.Quaternion();
 
   constructor(
     private fisica: Physics,
@@ -193,15 +208,29 @@ export class Props {
       visual = this.assets.visual(ID_VISUAL[s.tipo], () => placeholder(s.tipo));
       this.scene.add(visual);
     }
-    const prop: Prop = { tipo: s.tipo, body, visual, idx, velAntes: { x: 0, y: 0, z: 0 }, vivo: true };
+    const prop: Prop = {
+      id: String(this.proximoId++),
+      tipo: s.tipo,
+      body,
+      visual,
+      idx,
+      velAntes: { x: 0, y: 0, z: 0 },
+      vivo: true,
+      meu: false,
+      pedidoEm: 0,
+      remoto: false,
+      alvo: null,
+      ultimoSeq: -1,
+    };
     this.sincronizar(prop);
     this.lista.push(prop);
+    this.porId.set(prop.id, prop);
   }
 
   /** Depois de cada passo de física: detecta garrafas quebrando. */
   fixedUpdate(): void {
     for (const p of this.lista) {
-      if (!p.vivo || p.tipo !== 'garrafa' || p.body.isSleeping()) continue;
+      if (!p.vivo || p.remoto || p.tipo !== 'garrafa' || p.body.isSleeping()) continue;
       const v = p.body.linvel();
       if (shouldBreak(p.velAntes, v)) this.quebrar(p);
       else p.velAntes = { x: v.x, y: v.y, z: v.z };
@@ -265,7 +294,11 @@ export class Props {
   }
 
   private quebrar(p: Prop): void {
+    if (!p.vivo) return;
     p.vivo = false;
+    this.porId.delete(p.id);
+    // quem quebrou avisa a sala (se for um prop remoto, o aviso veio de lá)
+    if (this.rede && !p.remoto) this.rede.quebrarProp(p.id);
     const t = p.body.translation();
     const v = p.body.linvel();
     this.fisica.world.removeRigidBody(p.body);
@@ -290,6 +323,119 @@ export class Props {
       this.scene.add(mesh);
       this.cacos.push({ body, mesh, vida: 5 + Math.random() * 2 });
     }
+  }
+
+  // ───────────── multiplayer: posse de props ─────────────
+
+  private pose(p: Prop): PoseProp {
+    const t = p.body.translation();
+    const r = p.body.rotation();
+    const k = (n: number) => Math.round(n * 1e4) / 1e4;
+    return [k(t.x), k(t.y), k(t.z), k(r.x), k(r.y), k(r.z), k(r.w)];
+  }
+
+  private virarRemoto(p: Prop): void {
+    if (p.remoto) return;
+    p.remoto = true;
+    p.meu = false;
+    p.body.setBodyType(RAPIER.RigidBodyType.KinematicPositionBased, true);
+  }
+
+  private virarLocal(p: Prop, pose: PoseProp | null): void {
+    if (p.remoto) {
+      p.remoto = false;
+      p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+    }
+    if (pose) {
+      p.body.setTranslation({ x: pose[0], y: pose[1], z: pose[2] }, false);
+      p.body.setRotation({ x: pose[3], y: pose[4], z: pose[5], w: pose[6] }, false);
+    }
+    p.body.setLinvel({ x: 0, y: 0, z: 0 }, false);
+    p.body.setAngvel({ x: 0, y: 0, z: 0 }, false);
+    p.body.sleep();
+    p.velAntes = { x: 0, y: 0, z: 0 };
+    p.alvo = null;
+    this.sincronizar(p);
+  }
+
+  /**
+   * Uma vez por quadro, com sala: aplica o que os outros simulam, pede posse do que eu mexi
+   * e transmite a pose dos meus props acordados.
+   */
+  sincronizarRede(rede: Rede, dt: number): void {
+    this.rede = rede;
+    const eu = rede.meuId;
+    const agora = performance.now();
+
+    rede.props.forEach((st, id) => {
+      const p = this.porId.get(id);
+      if (!p || !p.vivo) return;
+      const pose: PoseProp = [st.x, st.y, st.z, st.qx, st.qy, st.qz, st.qw];
+      if (st.quebrado) {
+        p.remoto = true; // não reenviar a quebra
+        this.quebrar(p);
+        return;
+      }
+      if (st.dono === eu) {
+        p.meu = true;
+        if (p.remoto) {
+          p.remoto = false;
+          p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+        }
+      } else if (st.dono) {
+        this.virarRemoto(p);
+        p.alvo = pose;
+      } else {
+        // ninguém simula: fica parado onde o último dono largou
+        if (p.meu && agora - p.pedidoEm < 1000) return; // meu pedido ainda está a caminho
+        if (p.remoto || (!p.meu && st.seq !== p.ultimoSeq)) this.virarLocal(p, pose);
+        p.meu = false;
+      }
+      p.ultimoSeq = st.seq;
+    });
+
+    this.envioT -= dt;
+    const enviar = this.envioT <= 0;
+    if (enviar) this.envioT = 1 / SALA.taxaProps;
+    for (const p of this.lista) {
+      if (!p.vivo) continue;
+      if (p.remoto) {
+        // segue a pose do dono, suavizado
+        if (!p.alvo) continue;
+        const k = 1 - Math.exp(-dt * 14);
+        const t = p.body.translation();
+        const r = p.body.rotation();
+        const a = p.alvo;
+        this._q.set(r.x, r.y, r.z, r.w).slerp(this._q2.set(a[3], a[4], a[5], a[6]), k);
+        p.body.setNextKinematicTranslation({ x: t.x + (a[0] - t.x) * k, y: t.y + (a[1] - t.y) * k, z: t.z + (a[2] - t.z) * k });
+        p.body.setNextKinematicRotation({ x: this._q.x, y: this._q.y, z: this._q.z, w: this._q.w });
+        continue;
+      }
+      const acordado = !p.body.isSleeping();
+      if (acordado && !p.meu) {
+        // eu mexi (só a minha física acorda props locais): peço a posse
+        p.meu = true;
+        p.pedidoEm = agora;
+        rede.pegarProp(p.id, this.pose(p));
+      } else if (p.meu && enviar) {
+        if (acordado) rede.poseProp(p.id, this.pose(p));
+        else if (agora - p.pedidoEm > 300) {
+          rede.soltarProp(p.id, this.pose(p));
+          p.meu = false;
+        }
+      }
+    }
+  }
+
+  /** Caiu a conexão: tudo volta a ser simulado localmente. */
+  redeDesligada(): void {
+    this.rede = null;
+    for (const p of this.lista)
+      if (p.vivo && p.remoto) {
+        p.remoto = false;
+        p.body.setBodyType(RAPIER.RigidBodyType.Dynamic, true);
+      }
+    for (const p of this.lista) p.meu = false;
   }
 
   get quantidade(): number {
