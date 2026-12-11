@@ -10,7 +10,7 @@ Jogo 3D cooperativo e social no navegador, passado em um bairro fictício de uma
 |---|---|
 | Cliente | **Three.js + TypeScript + Vite** |
 | Física | **Rapier 3D (WASM)** (`@dimforge/rapier3d-compat`) |
-| Multiplayer | **Colyseus 0.16** (Node.js), salas de até 8 jogadores |
+| Multiplayer | **Colyseus 0.18** (Node.js), salas de até 8 jogadores |
 | Persistência | **SQLite** (`better-sqlite3`) atrás de uma camada `Repo` → troca por Postgres sem mexer no jogo |
 | Áudio | **Howler.js** (áudio espacial simples via `pos()`) |
 | UI | HTML/CSS por cima do canvas (sem framework; Preact só se a UI crescer) |
@@ -238,7 +238,7 @@ Cada marco termina com: `npm run dev` funcionando, testes passando, README atual
 ## Status
 
 - [x] **M1**: bairro jogável sozinho (ver README)
-- [ ] M2: multiplayer
+- [x] M2: multiplayer
 - [ ] M3: economia, mercadinho, bebidas e embriaguez
 - [ ] M4: sinuca, TV e jukebox
 - [ ] M5: empregos

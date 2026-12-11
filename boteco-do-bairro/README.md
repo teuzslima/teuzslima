@@ -3,7 +3,7 @@
 Jogo 3D cooperativo, caótico e fofo, que se passa no **Bairro Santo Caju**, um bairro fictício de uma cidadezinha sergipana.
 Roda no navegador: Three.js + Rapier (física) + TypeScript + Vite.
 
-> **Status: Marco 1 (M1).** Um jogador explorando o bairro com física e ragdoll. O multiplayer entra no M2. O roteiro completo está em [PLANO.md](PLANO.md).
+> **Status: Marco 2 (M2).** Multiplayer de até 8 pessoas por sala, com chat, empurrões, ragdoll e objetos sincronizados. O roteiro completo está em [PLANO.md](PLANO.md).
 
 ## Rodar
 
@@ -11,16 +11,25 @@ Requer Node 20+.
 
 ```bash
 npm install
-npm run dev        # abre em http://localhost:5173
+npm run dev
 ```
+
+`npm run dev` sobe **duas coisas juntas**: o servidor de salas (porta 2567) e o jogo (http://localhost:5173).
+Ao abrir, a URL ganha um código de sala, por exemplo `?sala=caju-siri-42`. **Mande esse link para a turma**: quem abrir cai na mesma sala (até 8 pessoas). Também tem o botão "copiar convite" no canto de cima.
+
+Jogar com amigos na mesma rede (Wi-Fi de casa): use o endereço "Network" que o Vite mostra no terminal (ex.: `http://192.168.0.10:5173/?sala=...`). O jogo procura o servidor na mesma máquina, porta 2567. Se o Windows perguntar, libere o Node no firewall.
+
+Sem o servidor rodando, o jogo continua funcionando sozinho (aparece "servidor offline").
 
 Outros comandos:
 
 ```bash
-npm test           # testes (Vitest)
-npm run typecheck  # checagem de tipos
-npm run build      # build de produção em client/dist
-npm run preview    # serve o build
+npm test             # testes (Vitest): regras, protocolo e o servidor com clientes de verdade
+npm run typecheck    # checagem de tipos (shared, client, server)
+npm run build        # build de produção em client/dist
+npm start            # servidor de salas; depois do build, ele também entrega o jogo em http://localhost:2567
+npm run dev:client   # só o jogo
+npm run dev:server   # só o servidor
 ```
 
 ## Controles
@@ -34,6 +43,9 @@ npm run preview    # serve o build
 | **F** | B | se jogar no chão (ragdoll) |
 | **1** | LB | acenar |
 | **2** | Y | dançar |
+| **3** | RB | brindar (perto de alguém que também brinda: **tim-tim!**) |
+| **4** · **5** | D-pad ← · → | sentar · deitar |
+| **Enter** | | conversar (o texto aparece num balão em cima da cabeça) |
 | **C** | D-pad ↑ | acender / jogar fora o cigarro |
 | **R** | D-pad ↓ | enrolar tabaco na seda (minijogo) |
 | **mouse** · **roda** | analógico direito | girar a câmera · zoom |
@@ -41,7 +53,19 @@ npm run preview    # serve o build
 | **F3** | | contador de FPS |
 | **Esc** | | soltar o mouse |
 
-Clique na tela para entrar (o mouse fica preso para controlar a câmera).
+Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse fica preso para controlar a câmera). O apelido e o visual do boneco ficam salvos no navegador.
+
+## O que tem no M2 (multiplayer)
+
+- Servidor **Colyseus** com salas por link (`?sala=codigo`), até 8 jogadores por sala
+- Todo mundo se vê andando, correndo, pulando, fumando e fazendo emotes, com **interpolação** suave (~110 ms de atraso)
+- **Ragdoll replicado**: quando alguém cai, os outros veem o corpo mole caindo do mesmo jeito
+- **Empurrar outros jogadores** (E): o empurrado vira ragdoll. Dá para trombar nos outros andando
+- **Objetos sincronizados por posse**: quem chuta a cadeira simula a física e transmite. Os outros veem a mesma cadeira voando. Garrafa quebrada quebra para todo mundo. Quem entra depois vê tudo onde ficou
+- **Chat** (Enter) com balão em cima da cabeça e histórico no canto
+- Emotes novos: **brindar** (com garrafa na mão e **tim-tim** sincronizado quando dois brindam juntos), **sentar** e **deitar**
+- Nome em cima de cada boneco, painel da sala com contador e botão de convite, relógio do bairro igual para todos
+- O servidor valida tudo que chega (nomes, chat, posições, teleporte, alcance do empurrão, posse dos objetos)
 
 ## O que tem no M1
 
@@ -57,15 +81,17 @@ Clique na tela para entrar (o mouse fica preso para controlar a câmera).
 ## Estrutura
 
 ```
-shared/   regras puras e layout do bairro (testáveis, reaproveitados pelo servidor no M2)
+shared/   regras puras, layout do bairro, aparência e protocolo de rede (usados pelo cliente e pelo servidor)
+server/   servidor de salas Colyseus (BairroRoom) + testes com clientes reais
 client/   jogo no navegador
+  src/net        conexão com a sala
   src/core       loop, input (teclado/mouse/gamepad)
   src/render     renderer, pós-processamento, céu, texturas procedurais, merge de malhas
   src/physics    mundo Rapier
   src/world      construção do bairro e props físicos
-  src/entities   boneco, pose procedural, ragdoll, jogador
+  src/entities   boneco, pose procedural, ragdoll, jogador local e jogadores remotos
   src/gameplay   câmera em 3ª pessoa
-  src/ui         HUD
+  src/ui         HUD, chat, nomes e balões
   public/assets  modelos .glb, áudio e vídeos da TV (trocáveis, ver ASSETS.md)
 ```
 
