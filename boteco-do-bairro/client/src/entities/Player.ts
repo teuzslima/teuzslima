@@ -1,0 +1,284 @@
+import * as THREE from 'three';
+import { GROUP, PLAYER, alturaChao, angleDelta, groups, hardLanding, moveVector, shouldStumble } from '@boteco/shared';
+import { RAPIER, type Physics } from '../physics/Physics';
+import type { Input } from '../core/Input';
+import { tocar } from '../audio/Sfx';
+import { Character, type Aparencia } from './Character';
+import { Ragdoll } from './Ragdoll';
+import { novaPose, poseAnimada, type Emote, type ParamsPose } from './pose';
+
+const ALTURA_CENTRO = PLAYER.capsuleHalfHeight + PLAYER.capsuleRadius;
+
+export interface EventosPlayer {
+  /** O jogador deu um empurrão: origem (peito) e direção (frente). */
+  aoEmpurrar(origem: THREE.Vector3, dir: THREE.Vector3): void;
+}
+
+/**
+ * Jogador local: cápsula cinemática com character controller do Rapier enquanto está em pé,
+ * ragdoll dinâmico quando cai. Movimento, pulo, tropeço, emotes e empurrão.
+ */
+export class Player {
+  readonly char: Character;
+  private body: RAPIER.RigidBody;
+  private collider: RAPIER.Collider;
+  private ctrl: RAPIER.KinematicCharacterController;
+  private ragdoll: Ragdoll | null = null;
+
+  readonly vel = new THREE.Vector3();
+  yaw = 0;
+  private noChao = true;
+  private tempoNoAr = 0;
+  private fase = 0;
+  private t = 0;
+  private emote: Emote = 'nenhum';
+  private empurraoT = 0;
+  private cooldownTropeco = 0;
+  private tempoCaido = 0;
+  private pose = novaPose();
+  private params: ParamsPose = { fase: 0, andar: 0, correr: 0, noAr: false, emote: 'nenhum', t: 0, empurrao: 0, balanco: 0 };
+  private readonly pes = new THREE.Vector3();
+  private readonly filtro = groups(GROUP.PLAYER, GROUP.WORLD | GROUP.FINO | GROUP.PROP | GROUP.PLAYER);
+
+  constructor(
+    private fisica: Physics,
+    scene: THREE.Scene,
+    aparencia: Aparencia,
+    private spawn: { x: number; y: number; z: number },
+    private eventos: EventosPlayer,
+  ) {
+    this.char = new Character(aparencia);
+    scene.add(this.char.grupo);
+
+    const w = fisica.world;
+    this.body = w.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased().setTranslation(spawn.x, spawn.y + ALTURA_CENTRO, spawn.z));
+    this.collider = w.createCollider(
+      RAPIER.ColliderDesc.capsule(PLAYER.capsuleHalfHeight, PLAYER.capsuleRadius).setCollisionGroups(this.filtro),
+      this.body,
+    );
+    this.ctrl = w.createCharacterController(0.02);
+    this.ctrl.setUp({ x: 0, y: 1, z: 0 });
+    this.ctrl.enableAutostep(0.32, 0.15, false);
+    this.ctrl.enableSnapToGround(0.3);
+    this.ctrl.setMaxSlopeClimbAngle((50 * Math.PI) / 180);
+    this.ctrl.setMinSlopeSlideAngle((35 * Math.PI) / 180);
+    this.ctrl.setApplyImpulsesToDynamicBodies(true);
+    this.ctrl.setCharacterMass(70);
+    this.pes.set(spawn.x, spawn.y, spawn.z);
+    this.yaw = Math.PI; // nasce olhando para o bar (-Z)
+  }
+
+  get caido(): boolean {
+    return this.ragdoll !== null;
+  }
+
+  /** Há quanto tempo está no chão (para a dica "aperte Espaço"). */
+  get podeLevantar(): boolean {
+    return this.ragdoll !== null && this.tempoCaido > 0.9;
+  }
+
+  get emoteAtual(): Emote {
+    return this.emote;
+  }
+
+  /** Ponto que a câmera segue. */
+  foco(out: THREE.Vector3): THREE.Vector3 {
+    if (this.ragdoll) return this.ragdoll.posTronco(out).add(new THREE.Vector3(0, 0.55, 0));
+    return out.copy(this.pes).add(new THREE.Vector3(0, 1.35, 0));
+  }
+
+  posicaoPes(): THREE.Vector3 {
+    return this.pes;
+  }
+
+  /** Passo fixo da física. */
+  fixedUpdate(dt: number, input: Input, camYaw: number): void {
+    this.cooldownTropeco = Math.max(0, this.cooldownTropeco - dt);
+    if (this.ragdoll) {
+      this.tempoCaido += dt;
+      this.ragdoll.quieto(dt);
+      if (this.podeLevantar && (input.consumir('pular') || input.consumir('cair'))) this.levantar();
+      input.consumir('empurrar');
+      return;
+    }
+
+    // Ações
+    if (input.consumir('cair')) {
+      const f = this.frente();
+      this.cair(f.multiplyScalar(4.5).add(new THREE.Vector3(0, 3.8, 0)).add(this.vel), new THREE.Vector3(-4 + Math.random() * 8, Math.random() * 4, -4 + Math.random() * 8));
+      return;
+    }
+    if (input.consumir('acenar')) this.emote = this.emote === 'acenar' ? 'nenhum' : 'acenar';
+    if (input.consumir('dancar')) this.emote = this.emote === 'dancar' ? 'nenhum' : 'dancar';
+    if (input.consumir('empurrar') && this.empurraoT <= 0) {
+      this.empurraoT = 0.4;
+      this.emote = 'nenhum';
+      tocar('empurrao', 0.6);
+      const o = this.pes.clone().add(new THREE.Vector3(0, 0.9, 0));
+      this.eventos.aoEmpurrar(o, this.frente());
+    }
+    this.empurraoT = Math.max(0, this.empurraoT - dt);
+
+    // Movimento desejado
+    const mv = moveVector(input.frente, input.lado, camYaw);
+    const intensidade = Math.hypot(mv.x, mv.z);
+    if (intensidade > 0.05) this.emote = 'nenhum';
+    const vmax = input.correndo ? PLAYER.runSpeed : PLAYER.walkSpeed;
+    const alvoX = mv.x * vmax;
+    const alvoZ = mv.z * vmax;
+    const acc = (this.noChao ? PLAYER.accel : PLAYER.accel * 0.35) * dt;
+    const dx = alvoX - this.vel.x;
+    const dz = alvoZ - this.vel.z;
+    const dl = Math.hypot(dx, dz);
+    if (dl > acc) {
+      this.vel.x += (dx / dl) * acc;
+      this.vel.z += (dz / dl) * acc;
+    } else {
+      this.vel.x = alvoX;
+      this.vel.z = alvoZ;
+    }
+
+    if (this.noChao && input.consumir('pular')) {
+      this.vel.y = PLAYER.jumpSpeed;
+      this.noChao = false;
+      this.emote = 'nenhum';
+      tocar('pulo', 0.5);
+    }
+    this.vel.y -= PLAYER.gravity * dt;
+    const vyAntes = this.vel.y;
+
+    this.ctrl.computeColliderMovement(this.collider, { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, this.filtro);
+    const m = this.ctrl.computedMovement();
+    const p = this.body.translation();
+    const novo = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z };
+    this.body.setNextKinematicTranslation(novo);
+    this.pes.set(novo.x, novo.y - ALTURA_CENTRO, novo.z);
+
+    // Bateu em parede: perde velocidade naquele eixo
+    if (dt > 0) {
+      if (Math.abs(m.x) < Math.abs(this.vel.x * dt) * 0.5) this.vel.x = m.x / dt;
+      if (Math.abs(m.z) < Math.abs(this.vel.z * dt) * 0.5) this.vel.z = m.z / dt;
+    }
+
+    const estavaNoChao = this.noChao;
+    this.noChao = this.ctrl.computedGrounded();
+    if (this.noChao) {
+      this.tempoNoAr = 0;
+      if (this.vel.y < 0) this.vel.y = 0;
+      if (!estavaNoChao && hardLanding(vyAntes, PLAYER.fallRagdollSpeed)) {
+        tocar('pancada');
+        this.cair(this.vel.clone().setY(-2), new THREE.Vector3(Math.random() * 3, 0, Math.random() * 3));
+        return;
+      }
+    } else {
+      this.tempoNoAr += dt;
+      if (m.y < this.vel.y * dt * 0.5 && this.vel.y > 0) this.vel.y = 0; // bateu a cabeça
+    }
+
+    // Tropeçar correndo em objeto leve
+    const hv = Math.hypot(this.vel.x, this.vel.z);
+    for (let i = 0; i < this.ctrl.numComputedCollisions(); i++) {
+      const c = this.ctrl.computedCollision(i);
+      const b = c?.collider?.parent();
+      if (!b || !b.isDynamic() || this.cooldownTropeco > 0) continue;
+      this.cooldownTropeco = 0.7;
+      if (
+        shouldStumble({
+          horizontalSpeed: hv,
+          propMass: b.mass(),
+          minSpeed: PLAYER.stumbleMinSpeed,
+          maxMass: PLAYER.stumbleMaxMass,
+          chance: PLAYER.stumbleChance,
+          rng: Math.random,
+        })
+      ) {
+        tocar('tropeco');
+        const f = this.vel.clone().multiplyScalar(1.15).setY(2.2);
+        this.cair(f, new THREE.Vector3(6 * Math.cos(this.yaw), 0, -6 * Math.sin(this.yaw)));
+        return;
+      }
+    }
+
+    // Virar para onde anda
+    if (intensidade > 0.1) {
+      const alvo = Math.atan2(mv.x, mv.z);
+      this.yaw += angleDelta(this.yaw, alvo) * Math.min(1, dt * 12);
+    }
+
+    if (this.pes.y < -15) this.teleportar(this.spawn);
+  }
+
+  /** Atualização visual por frame. */
+  update(dt: number): void {
+    this.t += dt;
+    if (this.ragdoll) {
+      this.ragdoll.sincronizar(this.char.partes);
+      return;
+    }
+    const hv = Math.hypot(this.vel.x, this.vel.z);
+    this.fase += dt * hv * 3.1;
+    const g = this.char.grupo;
+    g.position.copy(this.pes);
+    g.rotation.set(0, this.yaw, 0);
+    const pr = this.params;
+    pr.fase = this.fase;
+    pr.andar = THREE.MathUtils.clamp(hv / PLAYER.walkSpeed, 0, 1);
+    pr.correr = THREE.MathUtils.clamp((hv - PLAYER.walkSpeed) / (PLAYER.runSpeed - PLAYER.walkSpeed), 0, 1);
+    pr.noAr = !this.noChao && this.tempoNoAr > 0.08;
+    pr.emote = this.emote;
+    pr.t = this.t;
+    pr.empurrao = this.empurraoT > 0 ? Math.sin((this.empurraoT / 0.4) * Math.PI) : 0;
+    // Leve balanço permanente: o boneco nunca está 100% firme.
+    pr.balanco = Math.sin(this.t * 1.3) * 0.035;
+    this.char.aplicarPose(poseAnimada(pr, this.pose), dt);
+  }
+
+  /** Entra em ragdoll com a velocidade e giro dados. */
+  cair(vel: THREE.Vector3, giro: THREE.Vector3): void {
+    if (this.ragdoll) return;
+    const mundo = this.char.capturarMundo();
+    this.char.grupo.position.set(0, 0, 0);
+    this.char.grupo.rotation.set(0, 0, 0);
+    this.ragdoll = new Ragdoll(this.fisica, mundo, vel, giro);
+    this.collider.setEnabled(false);
+    this.tempoCaido = 0;
+    this.emote = 'nenhum';
+    this.empurraoT = 0;
+  }
+
+  /** Recebe um empurrão de fora (prop voando, outro jogador no M2). */
+  empurrado(impulso: THREE.Vector3): void {
+    if (this.ragdoll) this.ragdoll.impulso(impulso);
+    else this.cair(impulso.clone().multiplyScalar(1 / 20).setY(2.5), new THREE.Vector3(2, 0, 2));
+  }
+
+  levantar(): void {
+    if (!this.ragdoll) return;
+    const tronco = this.ragdoll.posTronco();
+    const frente = this.ragdoll.frenteTronco();
+    const mundo = this.char.capturarMundo();
+    this.ragdoll.destruir();
+    this.ragdoll = null;
+
+    const hit = this.fisica.raycastWorld(tronco.x, tronco.y + 0.6, tronco.z, 0, -1, 0, 5);
+    const chao = hit !== null ? tronco.y + 0.6 - hit : alturaChao(tronco.x, tronco.z);
+    this.teleportar({ x: tronco.x, y: chao + 0.02, z: tronco.z });
+    this.yaw = Math.atan2(frente.x, frente.z);
+    this.char.grupo.position.copy(this.pes);
+    this.char.grupo.rotation.set(0, this.yaw, 0);
+    this.char.iniciarLevantar(mundo);
+    this.collider.setEnabled(true);
+  }
+
+  teleportar(p: { x: number; y: number; z: number }): void {
+    this.body.setTranslation({ x: p.x, y: p.y + ALTURA_CENTRO, z: p.z }, true);
+    this.body.setNextKinematicTranslation({ x: p.x, y: p.y + ALTURA_CENTRO, z: p.z });
+    this.pes.set(p.x, p.y, p.z);
+    this.vel.set(0, 0, 0);
+    this.noChao = false;
+  }
+
+  frente(): THREE.Vector3 {
+    return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
+  }
+}
