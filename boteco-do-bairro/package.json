@@ -3,17 +3,26 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "workspaces": ["shared", "client"],
+  "workspaces": [
+    "shared",
+    "client",
+    "server"
+  ],
   "scripts": {
-    "dev": "npm run dev -w client",
+    "dev": "concurrently -k -n servidor,jogo -c magenta,cyan \"npm run dev -w server\" \"npm run dev -w client\"",
     "build": "npm run build -w client",
     "preview": "npm run preview -w client",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -p shared --noEmit && tsc -p client --noEmit"
+    "typecheck": "tsc -p shared --noEmit && tsc -p client --noEmit && tsc -p server --noEmit",
+    "dev:client": "npm run dev -w client",
+    "dev:server": "npm run dev -w server",
+    "start": "npm run start -w server"
   },
   "devDependencies": {
     "typescript": "^5.9.0",
-    "vitest": "^4.0.0"
+    "vitest": "^4.0.0",
+    "concurrently": "^9.2.0",
+    "@types/node": "^22.0.0"
   }
 }
