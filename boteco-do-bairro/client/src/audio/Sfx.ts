@@ -2,7 +2,7 @@
  * Efeitos sonoros sintetizados (Web Audio), para o M1 não depender de arquivos.
  * No M7 isso vira Howler.js com arquivos em /assets/audio.
  */
-type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando' | 'timtim' | 'mensagem';
+type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando' | 'timtim' | 'mensagem' | 'gole' | 'mastigar' | 'vomito' | 'agua' | 'ronco' | 'caixa' | 'soluco';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -132,6 +132,32 @@ export function tocar(som: Som, vol = 1): void {
       break;
     case 'mensagem':
       tom(c, 'sine', 880, 1100, 0.08, 0.08 * vol);
+      break;
+    case 'gole':
+      for (let i = 0; i < 3; i++) setTimeout(() => tom(c, 'sine', 320, 180, 0.09, 0.22 * vol), i * 260);
+      break;
+    case 'mastigar':
+      for (let i = 0; i < 4; i++) setTimeout(() => filtrado(c, 'bandpass', 1400 + Math.random() * 600, 0.07, 0.25 * vol), i * 180);
+      break;
+    case 'vomito':
+      // "blérgh": ruído grave subindo e descendo (cômico, sem nojeira)
+      tom(c, 'sawtooth', 160, 70, 0.6, 0.16 * vol);
+      filtrado(c, 'lowpass', 500, 0.7, 0.45 * vol);
+      break;
+    case 'agua':
+      filtrado(c, 'highpass', 1500, 0.5, 0.5 * vol);
+      setTimeout(() => filtrado(c, 'bandpass', 800, 0.3, 0.3 * vol), 120);
+      break;
+    case 'ronco':
+      filtrado(c, 'lowpass', 300, 0.9, 0.3 * vol);
+      tom(c, 'sawtooth', 70, 60, 0.9, 0.05 * vol);
+      break;
+    case 'caixa':
+      tom(c, 'sine', 1800, 1800, 0.12, 0.18 * vol);
+      setTimeout(() => tom(c, 'sine', 2400, 2400, 0.25, 0.18 * vol), 90);
+      break;
+    case 'soluco':
+      tom(c, 'square', 420, 900, 0.07, 0.1 * vol);
       break;
   }
 }

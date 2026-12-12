@@ -11,6 +11,8 @@ const T_TRAGO = 1.6;
 /** Cigarro na mão do boneco: acender, tragar, baforar, tossir e apagar. */
 export class Fumante {
   readonly bolsa: Bolsa = novaBolsa();
+  /** Acendeu (tirou um da bolsa): o Game avisa o servidor. */
+  aoAcender: () => void = () => {};
   fumo: Fumando | null = null;
   private acendT = -1;
   private tragoT = -1;
@@ -71,6 +73,7 @@ export class Fumante {
       return;
     }
     this.fumo = { tipo: pego.tipo, qualidade: pego.qualidade, restante: 1 };
+    this.aoAcender();
     this.acendT = 0;
     this.mao.visible = true;
     this.montarVisual();

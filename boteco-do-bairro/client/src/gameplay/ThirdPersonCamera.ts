@@ -12,6 +12,9 @@ export class ThirdPersonCamera {
   private foco = new THREE.Vector3();
   private iniciou = false;
   sensibilidade = 0.0024;
+  /** 0..1: a câmera balança como quem bebeu demais. */
+  bebado = 0;
+  private t = 0;
 
   constructor(
     private camera: THREE.PerspectiveCamera,
@@ -42,6 +45,13 @@ export class ThirdPersonCamera {
     this.distAtual = d < this.distAtual ? d : THREE.MathUtils.lerp(this.distAtual, d, 1 - Math.exp(-dt * 4));
     this.camera.position.copy(this.foco).addScaledVector(dir, this.distAtual);
     this.camera.lookAt(this.foco);
+    this.t += dt;
+    if (this.bebado > 0.01) {
+      // balanço lento e meio enjoado (rola e pende um pouco)
+      const b = this.bebado;
+      this.camera.rotateZ(Math.sin(this.t * 0.8) * 0.09 * b + Math.sin(this.t * 1.9) * 0.025 * b);
+      this.camera.rotateX(Math.sin(this.t * 0.6 + 1) * 0.04 * b);
+    }
   }
 
   /**

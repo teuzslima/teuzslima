@@ -25,6 +25,8 @@ type Etapa = 'espalhar' | 'enrolar' | 'fechar' | 'resultado';
  */
 export class Enrolar {
   ativo = false;
+  /** Desistiu antes de mexer no tabaco: o material voltou para a bolsa. */
+  devolveu = false;
   private etapa: Etapa = 'espalhar';
   private bolsa: Bolsa | null = null;
   private nivel = 0;
@@ -69,6 +71,7 @@ export class Enrolar {
     if (bolsa.tabaco <= 0) return 'Acabou o tabaco. Tem no mercadinho (G no balcão).';
     if (bolsa.sedas <= 0) return 'Acabou a seda. Tem no mercadinho (G no balcão).';
     gastarParaEnrolar(bolsa);
+    this.devolveu = false;
     this.bolsa = bolsa;
     this.ativo = true;
     this.nivel = 0;
@@ -117,7 +120,8 @@ export class Enrolar {
 
     if (this.etapa !== 'resultado' && input.consumir('cair')) {
       // Desistiu: só devolve o material se ainda não tinha mexido no tabaco
-      if (this.etapa === 'espalhar' && !this.comecou) {
+      this.devolveu = this.etapa === 'espalhar' && !this.comecou;
+      if (this.devolveu) {
         this.bolsa.tabaco++;
         this.bolsa.sedas++;
       }

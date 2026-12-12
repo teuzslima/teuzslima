@@ -1,5 +1,5 @@
 import { Client, type Room } from '@colyseus/sdk';
-import { MSG, SALA, gerarSala, normalizarSala, type Aparencia, type MsgMov, type PoseProp } from '@boteco/shared';
+import { MSG, SALA, gerarSala, normalizarSala, type Aparencia, type Bolsa, type ItemLoja, type LojaId, type MsgMov, type PoseProp, type Qualidade } from '@boteco/shared';
 
 /** Visão do estado de um jogador como chega do servidor (decodificado por reflexão). */
 export interface JogadorRede {
@@ -18,6 +18,13 @@ export interface JogadorRede {
   tosse: number;
   enrolar: number;
   seda: number;
+  mao: string;
+  beber: number;
+  teor: number;
+  ressaca: number;
+  apagado: boolean;
+  carregadoPor: string;
+  carregando: string;
   caido: boolean;
   rag: ArrayLike<number>;
   seq: number;
@@ -48,6 +55,21 @@ export interface EventosRede {
   timtim(ids: string[], p: [number, number, number]): void;
   aviso(texto: string): void;
   caiu(): void;
+  // M3
+  perfil(carteira: number, bolsa: Bolsa): void;
+  resp(ok: boolean, msg: string): void;
+  efeito(tipo: string, id: string, de?: string): void;
+  extrato(linhas: { valor: number; motivo: string; em: number }[]): void;
+}
+
+/** Identidade anônima deste navegador (a carteira fica salva no servidor com ela). */
+export function tokenDoNavegador(): string {
+  let t = localStorage.getItem('boteco.token');
+  if (!t || !/^[A-Za-z0-9_-]{16,64}$/.test(t)) {
+    t = crypto.randomUUID();
+    localStorage.setItem('boteco.token', t);
+  }
+  return t;
 }
 
 /** Endereço do servidor: VITE_SERVIDOR, ou a mesma máquina na porta 2567 (no build servido pelo próprio servidor, a mesma origem). */
@@ -72,11 +94,26 @@ export function salaDaUrl(): string {
 
 /** Conexão com a sala do bairro. */
 export class Rede {
+  /** Entrou sem o token do navegador (já tinha outra aba aberta): nada é salvo. */
+  visita = false;
+
   private constructor(private room: Room) {}
 
   static async conectar(sala: string, nome: string, aparencia: Aparencia, eventos: EventosRede, timeoutMs = 15000): Promise<Rede> {
+    try {
+      return await Rede.entrar(sala, nome, aparencia, eventos, timeoutMs, tokenDoNavegador());
+    } catch (e) {
+      // mesma pessoa em outra aba: entra como visita (carteira de visita, não salva)
+      if (!/outra aba/i.test(String((e as Error)?.message ?? e))) throw e;
+      const r = await Rede.entrar(sala, nome, aparencia, eventos, timeoutMs, undefined);
+      r.visita = true;
+      return r;
+    }
+  }
+
+  private static async entrar(sala: string, nome: string, aparencia: Aparencia, eventos: EventosRede, timeoutMs: number, token: string | undefined): Promise<Rede> {
     const cliente = new Client(enderecoServidor());
-    const entrada = cliente.joinOrCreate(SALA.nome, { sala, nome, aparencia });
+    const entrada = cliente.joinOrCreate(SALA.nome, { sala, nome, aparencia, token });
     let desistiu = false;
     // Se a entrada chegar depois do tempo esgotado, sai na hora: não deixa um "fantasma" na sala.
     entrada.then((r) => { if (desistiu) void r.leave(); }, () => {});
@@ -89,7 +126,13 @@ export class Rede {
     room.onMessage(MSG.empurrao, (m: { de: string; nome: string; dir: [number, number, number] }) => eventos.empurrao(m.de, m.nome, m.dir));
     room.onMessage(MSG.timtim, (m: { ids: string[]; p: [number, number, number] }) => eventos.timtim(m.ids, m.p));
     room.onMessage(MSG.aviso, (m: { texto: string }) => eventos.aviso(m.texto));
+    room.onMessage(MSG.perfil, (m: { carteira: number; bolsa: Bolsa }) => eventos.perfil(m.carteira, m.bolsa));
+    room.onMessage(MSG.resp, (m: { ok: boolean; msg: string }) => eventos.resp(m.ok, m.msg));
+    room.onMessage(MSG.efeito, (m: { tipo: string; id: string; de?: string }) => eventos.efeito(m.tipo, m.id, m.de));
+    room.onMessage(MSG.extrato, (m: { linhas: { valor: number; motivo: string; em: number }[] }) => eventos.extrato(m.linhas));
     room.onLeave(() => eventos.caiu());
+    // o perfil enviado no onJoin pode chegar antes dos handlers acima: pede de novo
+    room.send(MSG.perfil);
     return new Rede(room);
   }
 
@@ -115,6 +158,41 @@ export class Rede {
 
   get sala(): string {
     return this.room.state.sala;
+  }
+
+  get conta(): number {
+    return this.room.state.conta ?? 0;
+  }
+
+  comprar(loja: LojaId, item: ItemLoja, naConta: boolean): void {
+    this.room.send(MSG.comprar, { loja, item, naConta });
+  }
+  usar(item: string, alvo?: string): void {
+    this.room.send(MSG.usar, { item, alvo });
+  }
+  fumar(): void {
+    this.room.send(MSG.fumar);
+  }
+  enrolarIni(): void {
+    this.room.send(MSG.enrolarIni);
+  }
+  enrolarFim(q: Qualidade | null, devolver = false): void {
+    this.room.send(MSG.enrolarFim, { q, devolver });
+  }
+  cascos(): void {
+    this.room.send(MSG.cascos);
+  }
+  rachar(): void {
+    this.room.send(MSG.rachar);
+  }
+  pix(nome: string, centavos: number): void {
+    this.room.send(MSG.pix, { nome, centavos });
+  }
+  carregar(alvo: string): void {
+    this.room.send(MSG.carregar, { alvo });
+  }
+  pedirExtrato(): void {
+    this.room.send(MSG.extrato);
   }
 
   mover(m: MsgMov): void {

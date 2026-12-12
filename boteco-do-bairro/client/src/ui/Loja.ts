@@ -1,60 +1,84 @@
-import { AVISO_SAUDE, ITENS_LOJA, MOEDA, type ItemLoja } from '@boteco/shared';
+import { LOJAS, MOEDA, ehConsumivel, formatarDinheiro, nomeItem, precoItem, type Bolsa, type ItemLoja, type LojaId } from '@boteco/shared';
+
+export interface EstadoLoja {
+  carteira: number;
+  diaDeJogo: boolean;
+  /** Conta da mesa (bar), em centavos. */
+  conta: number;
+  bolsa: Bolsa;
+}
+
+/** Quanto do item já tem na bolsa (para mostrar no botão). */
+function naBolsa(b: Bolsa, id: ItemLoja): number {
+  if (ehConsumivel(id)) return b.itens[id] ?? 0;
+  if (id === 'maco') return b.cigarros;
+  if (id === 'tabaco') return b.tabaco;
+  if (id === 'sedas') return b.sedas;
+  return b.isqueiro ? 1 : 0;
+}
 
 /**
- * Balcão do mercadinho: dica "G · comprar" quando perto e painel com os produtos.
- * Teclas 1–4 compram, G/Esc fecha. Dinheiro de mentirinha (sem compra real nem saque).
+ * Balcão de loja (Mercadinho e bar do Sêo Zé): dica "G · comprar" quando perto e painel com os produtos.
+ * Teclas 1–8 compram, P alterna "pendurar na conta" (bar), G/Esc fecha.
+ * Dinheiro de mentirinha do jogo (B$): não existe compra real nem saque.
  */
 export class Loja {
   aberta = false;
-  /** Chamado ao escolher um item; devolve a mensagem para mostrar. */
-  aoComprar: (item: ItemLoja) => { ok: boolean; msg: string } = () => ({ ok: false, msg: '' });
+  loja: LojaId = 'mercadinho';
+  aoComprar: (loja: LojaId, item: ItemLoja, naConta: boolean) => void = () => {};
+  aoCascos: () => void = () => {};
+  aoRachar: () => void = () => {};
   aoFechar: () => void = () => {};
+  private naConta = false;
   private dica: HTMLDivElement;
   private painel: HTMLDivElement;
-  private carteiraEl: HTMLElement;
-  private msgEl: HTMLElement;
+  private msgEl!: HTMLElement;
+  private desenhado = '';
+  private estado: EstadoLoja | null = null;
 
   constructor(container: HTMLElement) {
     this.dica = document.createElement('div');
     this.dica.className = 'loja-dica escondido';
-    this.dica.innerHTML = '<kbd>G</kbd> comprar no balcão';
     this.painel = document.createElement('div');
     this.painel.className = 'loja escondido';
-    this.painel.innerHTML = `
-      <div class="loja-cartao">
-        <div class="loja-topo"><h2>Mercadinho Arretado</h2><span class="loja-carteira"></span></div>
-        <div class="loja-itens">
-          ${ITENS_LOJA.map((i, k) => `<button data-item="${i.id}"><kbd>${k + 1}</kbd><span class="loja-ico">${i.icone}</span><span class="loja-nome">${i.nome}<small>${i.detalhe}</small></span><b>${MOEDA} ${i.preco}</b></button>`).join('')}
-        </div>
-        <div class="loja-msg"></div>
-        <div class="loja-aviso">${AVISO_SAUDE}</div>
-        <small class="loja-rodape">Dinheiro de mentirinha do jogo · <kbd>G</kbd>/<kbd>Esc</kbd> fecha</small>
-      </div>`;
     const camada = document.createElement('div');
     camada.className = 'loja-camada';
     camada.append(this.dica, this.painel);
     container.append(camada);
-    this.carteiraEl = this.painel.querySelector('.loja-carteira')!;
-    this.msgEl = this.painel.querySelector('.loja-msg')!;
-    this.painel.querySelectorAll<HTMLButtonElement>('button[data-item]').forEach((b) => {
-      b.addEventListener('click', () => this.escolher(b.dataset.item as ItemLoja));
+    this.painel.addEventListener('click', (e) => {
+      const b = (e.target as HTMLElement).closest('button');
+      if (!b) return;
+      if (b.dataset.item) this.aoComprar(this.loja, b.dataset.item as ItemLoja, this.naConta);
+      else if (b.dataset.acao === 'cascos') this.aoCascos();
+      else if (b.dataset.acao === 'rachar') this.aoRachar();
+      else if (b.dataset.acao === 'conta') this.alternarConta();
+      else if (b.dataset.acao === 'fechar') this.fechar();
     });
     window.addEventListener('keydown', (e) => {
-      if (!this.aberta || e.repeat) return;
+      if (!this.aberta || e.repeat || (e.target as HTMLElement)?.tagName === 'INPUT') return;
+      const itens = LOJAS[this.loja].itens;
       const n = Number(e.code.replace('Digit', ''));
-      if (e.code.startsWith('Digit') && n >= 1 && n <= ITENS_LOJA.length) this.escolher(ITENS_LOJA[n - 1].id);
+      if (e.code.startsWith('Digit') && n >= 1 && n <= itens.length) this.aoComprar(this.loja, itens[n - 1].id, this.naConta);
+      else if (e.code === 'KeyP' && LOJAS[this.loja].conta) this.alternarConta();
+      else if (e.code === 'KeyV') this.aoCascos();
+      else if (e.code === 'KeyX' && LOJAS[this.loja].conta) this.aoRachar();
       else if (e.code === 'Escape') this.fechar();
     });
   }
 
-  set perto(v: boolean) {
-    this.dica.classList.toggle('escondido', !v || this.aberta);
+  /** Balcão ao alcance (ou null): mostra a dica. */
+  set perto(l: LojaId | null) {
+    if (l) this.dica.innerHTML = `<kbd>G</kbd> comprar · ${LOJAS[l].nome}`;
+    this.dica.classList.toggle('escondido', !l || this.aberta);
   }
 
-  abrir(carteira: number): void {
+  abrir(loja: LojaId, estado: EstadoLoja): void {
     this.aberta = true;
-    this.carteira(carteira);
-    this.msgEl.textContent = 'Boa noite! Vai querer o quê?';
+    this.loja = loja;
+    this.naConta = false;
+    this.desenhado = '';
+    this.atualizar(estado);
+    this.mensagem(true, loja === 'bar' ? 'Sêo Zé: "Diga, meu rei. Vai o quê?"' : 'Boa noite! Vai querer o quê?');
     this.painel.classList.remove('escondido');
     this.dica.classList.add('escondido');
     // solta o mouse para dar para clicar nos produtos
@@ -68,13 +92,57 @@ export class Loja {
     this.aoFechar();
   }
 
-  carteira(v: number): void {
-    this.carteiraEl.textContent = `${MOEDA} ${v}`;
+  mensagem(ok: boolean, texto: string): void {
+    if (!this.msgEl) return;
+    this.msgEl.textContent = texto;
+    this.msgEl.classList.toggle('erro', !ok);
   }
 
-  private escolher(item: ItemLoja): void {
-    const r = this.aoComprar(item);
-    this.msgEl.textContent = r.msg;
-    this.msgEl.classList.toggle('erro', !r.ok);
+  private alternarConta(): void {
+    this.naConta = !this.naConta;
+    this.desenhado = '';
+    if (this.estado) this.atualizar(this.estado);
+  }
+
+  /** Redesenha se algo mudou (preço da hora do jogo, carteira, bolsa, conta). */
+  atualizar(e: EstadoLoja): void {
+    this.estado = e;
+    if (!this.aberta) return;
+    const def = LOJAS[this.loja];
+    const cascos = e.bolsa.itens.casco ?? 0;
+    const chave = JSON.stringify([this.loja, e.carteira, e.diaDeJogo, e.conta, e.bolsa, this.naConta]);
+    if (chave === this.desenhado) return;
+    this.desenhado = chave;
+    const msgAntes = this.msgEl?.textContent ?? '';
+    const erroAntes = this.msgEl?.classList.contains('erro') ?? false;
+
+    const itens = def.itens
+      .map((it, k) => {
+        const n = nomeItem(it.id);
+        const preco = precoItem(this.loja, it.id, e.diaDeJogo)!;
+        const subiu = preco > it.preco;
+        const tem = naBolsa(e.bolsa, it.id);
+        return `<button data-item="${it.id}"><kbd>${k + 1}</kbd><span class="loja-ico">${n.icone}</span><span class="loja-nome">${n.nome}<small>${n.detalhe}${tem ? ` · tem ${tem}` : ''}</small></span><b${subiu ? ' class="subiu" title="Preço de dia de jogo"' : ''}>${formatarDinheiro(preco)}</b></button>`;
+      })
+      .join('');
+    const conta = def.conta
+      ? `<div class="loja-conta">
+          <button data-acao="conta" class="${this.naConta ? 'ligado' : ''}"><kbd>P</kbd> Pendurar na conta da mesa: <b>${this.naConta ? 'sim' : 'não'}</b></button>
+          <button data-acao="rachar" ${e.conta > 0 ? '' : 'disabled'}><kbd>X</kbd> Rachar a conta (${formatarDinheiro(e.conta)})</button>
+        </div>`
+      : '';
+    this.painel.innerHTML = `
+      <div class="loja-cartao">
+        <div class="loja-topo"><h2>${def.nome}</h2><span class="loja-carteira" title="Dinheiro de mentirinha">${formatarDinheiro(e.carteira)}</span></div>
+        ${e.diaDeJogo && this.loja === 'bar' ? '<div class="loja-jogo">📺 Hora do jogo da Taça do Bairro: cerveja e espetinho mais caros!</div>' : ''}
+        <div class="loja-msg"></div>
+        <div class="loja-itens">${itens}</div>
+        ${conta}
+        <button data-acao="cascos" class="loja-cascos" ${cascos > 0 ? '' : 'disabled'}><kbd>V</kbd> Devolver cascos (${cascos})</button>
+        <div class="loja-aviso">${def.avisos.join('<br>')}</div>
+        <small class="loja-rodape">Dinheiro de mentirinha (${MOEDA}) · sem compra real · <kbd>G</kbd>/<kbd>Esc</kbd> fecha</small>
+      </div>`;
+    this.msgEl = this.painel.querySelector('.loja-msg')!;
+    this.mensagem(!erroAntes, msgAntes);
   }
 }

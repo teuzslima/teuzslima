@@ -111,10 +111,6 @@ export class Character {
     for (const k of PARTES_LISTA) mesclarEstaticos(this.partes[k]);
     // depois da mescla: a garrafa liga e desliga
     this.garrafaMao = new THREE.Group();
-    const g = garrafa();
-    g.scale.setScalar(1.5);
-    g.position.set(0, -0.17, 0);
-    this.garrafaMao.add(g);
     this.garrafaMao.position.set(0, -PARTES.bracoD.meiaAltura - PARTES.bracoD.raio * 0.6, 0.02);
     this.garrafaMao.rotation.x = Math.PI - 0.6; // gargalo saindo do punho, inclinado para a frente
     this.garrafaMao.name = 'garrafa_mao';
@@ -185,9 +181,31 @@ export class Character {
     this.suporteCigarro.quaternion.slerpQuaternions(this._qm, this._qb, w);
   }
 
-  /** Mostra/esconde a garrafa na mão direita. */
+  private itensMao = new Map<string, THREE.Object3D>();
+  private itemAtual = '';
+  private brindando = false;
+
+  /** O que está na mão direita ('' = nada). Os modelos são feitos na primeira vez. */
+  set itemMao(id: string) {
+    this.itemAtual = id;
+    this.mostrarItem();
+  }
+
+  /** Brindando sem nada na mão: aparece uma garrafa. */
   set comGarrafa(v: boolean) {
-    this.garrafaMao.visible = v;
+    this.brindando = v;
+    this.mostrarItem();
+  }
+
+  private mostrarItem(): void {
+    const id = this.itemAtual || (this.brindando ? 'cerveja' : '');
+    this.garrafaMao.visible = id !== '';
+    for (const [k, o] of this.itensMao) o.visible = k === id;
+    if (id && !this.itensMao.has(id)) {
+      const o = modeloItemMao(id);
+      this.itensMao.set(id, o);
+      this.garrafaMao.add(o);
+    }
   }
 
   private montarTronco(a: Aparencia, m: Record<string, THREE.Material>) {
@@ -572,4 +590,65 @@ export class Character {
   get levantando(): boolean {
     return this.blendDe !== null;
   }
+}
+
+/** Modelinhos do que se segura na mão (centrados no punho, eixo +Y saindo da mão). */
+function modeloItemMao(id: string): THREE.Object3D {
+  const g = new THREE.Group();
+  const m = (cor: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: 0.4, ...extra });
+  const cil = (rt: number, rb: number, h: number, mat: THREE.Material, y = 0) => {
+    const c = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, 14), mat);
+    c.position.y = y;
+    c.castShadow = true;
+    g.add(c);
+    return c;
+  };
+  switch (id) {
+    case 'cerveja': {
+      const b = garrafa();
+      b.scale.setScalar(1.9);
+      b.position.set(0, -0.21, 0);
+      g.add(b);
+      return g;
+    }
+    case 'latinha':
+    case 'refri': {
+      cil(0.034, 0.034, 0.12, m(id === 'refri' ? '#2b8a3e' : '#c92a2a', { metalness: 0.5 }));
+      cil(0.03, 0.03, 0.008, m('#ced4da', { metalness: 0.9, roughness: 0.2 }), 0.063);
+      break;
+    }
+    case 'cachaca': {
+      cil(0.032, 0.026, 0.075, new THREE.MeshStandardMaterial({ color: '#e7f5ff', transparent: true, opacity: 0.45, roughness: 0.05 }));
+      cil(0.027, 0.024, 0.045, m('#f2c14e', { emissive: '#8a5a00', emissiveIntensity: 0.2 }), -0.012);
+      break;
+    }
+    case 'agua': {
+      cil(0.03, 0.032, 0.16, new THREE.MeshStandardMaterial({ color: '#a5d8ff', transparent: true, opacity: 0.6, roughness: 0.05 }));
+      cil(0.014, 0.014, 0.025, m('#1c7ed6'), 0.092);
+      break;
+    }
+    case 'espetinho': {
+      cil(0.005, 0.005, 0.3, m('#e9c28b'), 0.05);
+      for (let i = 0; i < 3; i++) {
+        const c = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.04, 0.045), m(i === 1 ? '#c2410c' : '#7c2d12', { roughness: 0.8 }));
+        c.position.y = 0.08 + i * 0.05;
+        c.rotation.y = i * 0.6;
+        g.add(c);
+      }
+      break;
+    }
+    case 'caldinho': {
+      cil(0.036, 0.03, 0.06, m('#f8f9fa'));
+      cil(0.032, 0.032, 0.005, m('#5c3a1e', { roughness: 0.9 }), 0.026);
+      break;
+    }
+    default: {
+      // pacotinho (amendoim, salgadinho)
+      const p = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.03), m(id === 'amendoim' ? '#e03131' : '#f59f00', { roughness: 0.5 }));
+      p.castShadow = true;
+      g.add(p);
+    }
+  }
+  g.scale.setScalar(1.75);
+  return g;
 }

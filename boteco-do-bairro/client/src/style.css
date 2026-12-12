@@ -199,3 +199,52 @@ body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; user-select: 
 .loja-rodape { display: block; margin-top: 4px; opacity: .55; font-size: 11px; }
 .loja-camada { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
 .bolsa-carteira b { color: #8ce99a !important; }
+
+/* ── M3: lojas, conta, embriaguez ── */
+.loja-cartao { width: min(520px, 94vw); max-height: 94vh; overflow-y: auto; }
+.loja-itens { grid-template-columns: 1fr 1fr; gap: 6px; }
+.loja-itens button { grid-template-columns: auto auto 1fr auto; padding: 6px 10px; gap: 8px; }
+.loja-itens b.subiu { color: #ff8f5a; }
+.loja-itens b.subiu::after { content: ' ↑'; }
+.loja-jogo { margin: -4px 0 8px; padding: 5px 10px; border-radius: 10px; background: #3a1f2e; color: #ffb36b; font-weight: 700; font-size: 13px; }
+.loja-conta { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.loja-conta button, .loja-cascos {
+  font: inherit; font-size: 13px; color: inherit; background: #2d2050; border: 2px solid #4a3878; border-radius: 12px; padding: 6px 10px; cursor: pointer; text-align: left;
+}
+.loja-cascos { width: 100%; margin-top: 6px; }
+.loja-conta button.ligado { border-color: #8ce99a; background: #24402f; }
+.loja-conta button:disabled, .loja-cascos:disabled { opacity: .45; cursor: default; }
+.loja-conta button:not(:disabled):hover, .loja-cascos:not(:disabled):hover { border-color: #ffcf4a; }
+@media (max-width: 560px) { .loja-itens { grid-template-columns: 1fr; } }
+
+.bolsa-mao { font-weight: 800; font-size: 15px; color: #ffe08a; }
+.bolsa-mao small { font-weight: 400; opacity: .7; }
+.hud-emb {
+  position: absolute; right: 16px; bottom: 118px; min-width: 190px; padding: 8px 12px 8px;
+  background: rgba(24, 14, 44, .72); border: 3px solid #ff6b8b; border-radius: 18px; box-shadow: 0 6px 0 rgba(0,0,0,.35);
+}
+.hud-emb.escondido { display: none; }
+.emb-topo { display: flex; justify-content: space-between; font-weight: 800; font-size: 15px; }
+.emb-barra { height: 9px; margin: 5px 0 4px; border-radius: 99px; background: #2d2050; overflow: hidden; }
+.emb-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #8ce99a, #ffcf4a 45%, #ff8f5a 70%, #ff4d6d); transition: width .4s; }
+.emb-dica { font-size: 12px; opacity: .8; }
+.hud-jogo {
+  position: absolute; top: 100px; right: 16px; padding: 4px 12px; border-radius: 999px; font-weight: 800; font-size: 13px;
+  background: rgba(58, 31, 46, .85); border: 2px solid #ffb36b; color: #ffb36b;
+}
+.hud-jogo.escondido { display: none; }
+.apagado-tela {
+  position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; z-index: 4;
+  color: #fff; font-weight: 800; font-size: 22px; text-align: center; text-shadow: 0 2px 6px #000; opacity: 0; transition: opacity 1s;
+}
+.apagado-tela.visivel { opacity: 1; }
+.apagado-tela small { display: block; font-size: 14px; font-weight: 600; opacity: .8; margin-top: 6px; }
+.loja-msg { margin: 0 2px 8px; min-height: 20px; }
+@media (max-height: 560px) {
+  .loja-cartao { padding: 10px 12px 8px; }
+  .loja-topo { margin-bottom: 4px; }
+  .loja-topo h2 { font-size: 19px; }
+  .loja-itens button { padding: 3px 8px; }
+  .loja-nome small { display: none; }
+  .loja-ico { font-size: 18px; }
+}

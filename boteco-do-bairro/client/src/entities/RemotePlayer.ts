@@ -4,6 +4,7 @@ import { RAPIER, type Physics } from '../physics/Physics';
 import type { Fumaca } from '../render/Fumaca';
 import type { JogadorRede } from '../net/Rede';
 import { Character } from './Character';
+import { posarNaCarona } from './Player';
 import { PARTES_LISTA, novaPose, poseAnimada, type ParamsPose, type Pose } from './pose';
 
 const ALTURA_CENTRO = PLAYER.capsuleHalfHeight + PLAYER.capsuleRadius;
@@ -22,6 +23,8 @@ interface Foto {
   tosse: number;
   enrolar: number;
   seda: number;
+  mao: string;
+  beber: number;
   rag: Pose | null;
 }
 
@@ -68,6 +71,14 @@ export class RemotePlayer {
   caido = false;
   emote: EmoteRede = 'nenhum';
   nome: string;
+  /** Estado M3 mais recente (não interpolado). */
+  teor = 0;
+  apagado = false;
+  carregadoPor = '';
+  carregando = '';
+  /** Ombros de quem carrega este jogador (o Game preenche). */
+  carona: { pos: THREE.Vector3; yaw: number } | null = null;
+  private carregarPose = 0;
 
   constructor(
     readonly id: string,
@@ -111,6 +122,10 @@ export class RemotePlayer {
   /** Chamado a cada quadro com o estado mais recente do servidor; guarda só fotos novas. */
   receber(e: JogadorRede, agora: number): void {
     this.nome = e.nome;
+    this.teor = e.teor ?? 0;
+    this.apagado = !!e.apagado;
+    this.carregadoPor = e.carregadoPor ?? '';
+    this.carregando = e.carregando ?? '';
     if (e.seq === this.ultimoSeq) return;
     this.ultimoSeq = e.seq;
     this.fotos.push({
@@ -126,6 +141,8 @@ export class RemotePlayer {
       tosse: e.tosse,
       enrolar: e.enrolar ?? 0,
       seda: e.seda ?? 0,
+      mao: e.mao ?? '',
+      beber: e.beber ?? 0,
       rag: e.caido ? ragParaPose(e.rag) : null,
     });
     if (this.fotos.length > MAX_BUFFER) this.fotos.shift();
@@ -156,8 +173,20 @@ export class RemotePlayer {
     this.emote = f.emote;
     this.body.setNextKinematicTranslation({ x: this.posicao.x, y: this.posicao.y + ALTURA_CENTRO, z: this.posicao.z });
 
+    if (this.carona) {
+      // nas costas de alguém: vai deitado nos ombros de quem carrega
+      this.collider.setEnabled(false);
+      this.cigarro.visible = false;
+      this.posicao.copy(this.carona.pos);
+      posarNaCarona(this.char, this.carona.pos, this.carona.yaw, this.params, this.t, this.pose, dt);
+      this.caido = false;
+      this.caidoAntes = false;
+      return;
+    }
     const caido = a.rag !== null && b.rag !== null;
     this.collider.setEnabled(!caido);
+    this.carregarPose = THREE.MathUtils.lerp(this.carregarPose, this.carregando ? 1 : 0, 1 - Math.exp(-dt * 6));
+    this.char.itemMao = this.carregando ? '' : f.mao;
     this.char.comGarrafa = f.emote === 'brindar';
     this.cigarro.visible = f.fumando !== '';
     if (caido) {
@@ -198,7 +227,10 @@ export class RemotePlayer {
     pr.noAr = f.noAr;
     pr.emote = f.emote;
     pr.t = this.t;
-    pr.balanco = Math.sin(this.t * 1.3) * 0.035;
+    const bebado = THREE.MathUtils.clamp((this.teor - 0.12) / 0.8, 0, 1);
+    pr.balanco = Math.sin(this.t * 1.3) * 0.035 + Math.sin(this.t * 1.7) * 0.22 * bebado;
+    pr.beber = THREE.MathUtils.lerp(a.beber, b.beber, k);
+    pr.carregar = this.carregarPose;
     pr.fumar = THREE.MathUtils.lerp(a.fumar, b.fumar, k);
     pr.tosse = THREE.MathUtils.lerp(a.tosse, b.tosse, k);
     pr.enrolar = THREE.MathUtils.lerp(a.enrolar, b.enrolar, k);
@@ -230,6 +262,7 @@ export class RemotePlayer {
 
   /** Ponto acima da cabeça (para nome e balão). */
   topo(out: THREE.Vector3): THREE.Vector3 {
+    if (this.carona) return out.copy(this.carona.pos).add(new THREE.Vector3(0, 0.7, 0));
     if (this.caido) return this.char.partes.cabeca.getWorldPosition(out).add(new THREE.Vector3(0, 0.55, 0));
     return out.copy(this.posicao).add(new THREE.Vector3(0, 2.0, 0));
   }

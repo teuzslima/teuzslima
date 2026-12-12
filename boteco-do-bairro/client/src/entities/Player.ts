@@ -36,6 +36,18 @@ export class Player {
   /** O que o minijogo de enrolar mostra nas mãos (o Game preenche a cada quadro). */
   seda = 0;
   sedaTabaco = 0;
+  /** M3 (o Game preenche): 0..1 de bebedeira, apagado, ressaca, item na mão e carona. */
+  bebado = 0;
+  apagado = false;
+  fatorRessaca = 1;
+  itemMao = '';
+  carregando = false;
+  /** Onde fica deitado quando está nas costas de alguém (null = no chão). */
+  carona: { pos: THREE.Vector3; yaw: number } | null = null;
+  private naCarona = false;
+  private beberT = -1;
+  private carregarPose = 0;
+  private cambaleioT = 0;
   private body: RAPIER.RigidBody;
   private collider: RAPIER.Collider;
   private ctrl: RAPIER.KinematicCharacterController;
@@ -97,6 +109,24 @@ export class Player {
     return this.ragdoll !== null && this.tempoCaido > 0.9;
   }
 
+  /** 0..1 da mão levando a bebida à boca. */
+  get beber(): number {
+    if (this.beberT < 0) return 0;
+    return THREE.MathUtils.smoothstep(this.beberT, 0, 0.35) * (1 - THREE.MathUtils.smoothstep(this.beberT, 1.1, 1.5));
+  }
+
+  /** Começa o gole/mordida. Devolve false se não dá agora. */
+  comecarBeber(): boolean {
+    if (this.ragdoll || this.naCarona || this.beberT >= 0) return false;
+    this.beberT = 0;
+    this.emote = 'nenhum';
+    return true;
+  }
+
+  get bebendo(): boolean {
+    return this.beberT >= 0;
+  }
+
   get emoteAtual(): Emote {
     return this.emote;
   }
@@ -104,6 +134,7 @@ export class Player {
   /** Ponto que a câmera segue. */
   foco(out: THREE.Vector3): THREE.Vector3 {
     if (this.ragdoll) return this.ragdoll.posTronco(out).add(new THREE.Vector3(0, 0.55, 0));
+    if (this.naCarona) return out.copy(this.pes).add(new THREE.Vector3(0, 0.6, 0));
     return out.copy(this.pes).add(new THREE.Vector3(0, 1.35, 0));
   }
 
@@ -114,10 +145,25 @@ export class Player {
   /** Passo fixo da física. */
   fixedUpdate(dt: number, input: Input, camYaw: number): void {
     this.cooldownTropeco = Math.max(0, this.cooldownTropeco - dt);
+    // Nas costas de alguém: vai junto, deitado (sem física própria)
+    if (this.carona) {
+      if (!this.naCarona) this.subirNasCostas();
+      this.pes.copy(this.carona.pos);
+      this.yaw = this.carona.yaw;
+      this.body.setNextKinematicTranslation({ x: this.pes.x, y: this.pes.y + ALTURA_CENTRO, z: this.pes.z });
+      input.limparAcoes();
+      return;
+    }
+    if (this.naCarona) this.descerDasCostas();
+    if (this.apagado && !this.ragdoll) {
+      tocar('pancada', 0.6);
+      this.cair(this.frente().multiplyScalar(1.5).setY(1), new THREE.Vector3(Math.random() * 2, 0, Math.random() * 2));
+    }
     if (this.ragdoll) {
       this.tempoCaido += dt;
       this.ragdoll.quieto(dt);
-      if (this.podeLevantar && (input.consumir('pular') || input.consumir('cair'))) this.levantar();
+      if (!this.apagado && this.podeLevantar && (input.consumir('pular') || input.consumir('cair'))) this.levantar();
+      if (this.apagado) input.limparAcoes();
       input.consumir('empurrar');
       return;
     }
@@ -125,7 +171,7 @@ export class Player {
     // Ações (com as mãos ocupadas, o minijogo é quem lê o input)
     const livre = !this.ocupado && !this.pausado;
     if (livre && input.consumir('fumar')) this.fumante.alternar();
-    if (livre && input.consumir('cair')) {
+    if (livre && !this.carregando && input.consumir('cair')) {
       const f = this.frente();
       this.cair(f.multiplyScalar(4.5).add(new THREE.Vector3(0, 3.8, 0)).add(this.vel), new THREE.Vector3(-4 + Math.random() * 8, Math.random() * 4, -4 + Math.random() * 8));
       return;
@@ -152,11 +198,33 @@ export class Player {
     }
     this.empurraoT = Math.max(0, this.empurraoT - dt);
 
-    // Movimento desejado
+    // Movimento desejado (bêbado, o controle "puxa" para os lados)
     const mv = livre ? moveVector(input.frente, input.lado, camYaw) : { x: 0, z: 0 };
     const intensidade = Math.hypot(mv.x, mv.z);
+    if (intensidade > 0.05 && this.bebado > 0) {
+      const desvio = (Math.sin(this.t * 0.9) * 0.7 + Math.sin(this.t * 2.3 + 1) * 0.3) * this.bebado * 0.75;
+      const c = Math.cos(desvio);
+      const sn = Math.sin(desvio);
+      const x = mv.x * c - mv.z * sn;
+      mv.z = mv.x * sn + mv.z * c;
+      mv.x = x;
+    }
     if (intensidade > 0.05) this.emote = 'nenhum';
-    const vmax = input.correndo ? PLAYER.runSpeed * this.fumante.fatorCorrida : PLAYER.walkSpeed;
+    const correndo = input.correndo && !this.carregando;
+    let vmax = correndo ? PLAYER.runSpeed * this.fumante.fatorCorrida * this.fatorRessaca : PLAYER.walkSpeed;
+    if (this.carregando) vmax *= 0.7;
+    // Bêbado de verdade tropeça nos próprios pés
+    this.cambaleioT -= dt;
+    if (this.bebado > 0.45 && intensidade > 0.3 && this.noChao && this.cambaleioT <= 0) {
+      this.cambaleioT = 1;
+      const chance = (this.bebado - 0.45) * (correndo ? 0.5 : 0.12);
+      if (Math.random() < chance && !this.carregando) {
+        tocar('tropeco');
+        this.eventos.aviso('Opa! O chão mexeu.');
+        this.cair(this.vel.clone().multiplyScalar(1.1).setY(1.8), new THREE.Vector3(5 * Math.cos(this.yaw), 0, -5 * Math.sin(this.yaw)));
+        return;
+      }
+    }
     const alvoX = mv.x * vmax;
     const alvoZ = mv.z * vmax;
     const acc = (this.noChao ? PLAYER.accel : PLAYER.accel * 0.35) * dt;
@@ -171,7 +239,7 @@ export class Player {
       this.vel.z = alvoZ;
     }
 
-    if (livre && this.noChao && input.consumir('pular')) {
+    if (livre && this.noChao && !this.carregando && input.consumir('pular')) {
       this.vel.y = PLAYER.jumpSpeed;
       this.noChao = false;
       this.emote = 'nenhum';
@@ -246,6 +314,15 @@ export class Player {
     this.t += dt;
     this.fumante.update(dt, this.ragdoll !== null);
     this.enrolarPose = THREE.MathUtils.lerp(this.enrolarPose, this.ocupado ? 1 : 0, 1 - Math.exp(-dt * 8));
+    this.carregarPose = THREE.MathUtils.lerp(this.carregarPose, this.carregando ? 1 : 0, 1 - Math.exp(-dt * 6));
+    if (this.beberT >= 0) {
+      this.beberT += dt;
+      if (this.beberT > 1.6) this.beberT = -1;
+    }
+    if (this.naCarona) {
+      posarNaCarona(this.char, this.pes, this.yaw, this.params, this.t, this.pose, dt);
+      return;
+    }
     if (this.ragdoll) {
       this.ragdoll.sincronizar(this.char.partes);
       this.char.posicionarCigarro(0);
@@ -266,10 +343,13 @@ export class Player {
     pr.t = this.t;
     pr.empurrao = this.empurraoT > 0 ? Math.sin((this.empurraoT / 0.4) * Math.PI) : 0;
     // Leve balanço permanente: o boneco nunca está 100% firme.
-    pr.balanco = Math.sin(this.t * 1.3) * 0.035;
+    pr.balanco = Math.sin(this.t * 1.3) * 0.035 + Math.sin(this.t * 1.7) * 0.22 * this.bebado;
     pr.fumar = this.fumante.fumar;
     pr.tosse = this.fumante.tosse;
     pr.enrolar = this.enrolarPose;
+    pr.beber = this.beber;
+    pr.carregar = this.carregarPose;
+    this.char.itemMao = this.carregando ? '' : this.itemMao;
     this.char.comGarrafa = this.emote === 'brindar';
     this.char.aplicarPose(poseAnimada(pr, this.pose), dt);
     this.char.posicionarCigarro(pr.fumar);
@@ -289,8 +369,35 @@ export class Player {
     this.empurraoT = 0;
   }
 
+  private subirNasCostas(): void {
+    if (this.ragdoll) {
+      this.ragdoll.destruir();
+      this.ragdoll = null;
+    }
+    this.collider.setEnabled(false);
+    this.naCarona = true;
+    this.beberT = -1;
+    this.vel.set(0, 0, 0);
+  }
+
+  /** Largaram: se ainda apagado, cai no chão; se acordou, fica de pé. */
+  private descerDasCostas(): void {
+    this.naCarona = false;
+    const hit = this.fisica.raycastWorld(this.pes.x, this.pes.y + 1.5, this.pes.z, 0, -1, 0, 6);
+    const chao = hit !== null ? this.pes.y + 1.5 - hit : alturaChao(this.pes.x, this.pes.z);
+    this.teleportar({ x: this.pes.x, y: chao + 0.02, z: this.pes.z });
+    this.collider.setEnabled(true);
+    this.char.grupo.position.copy(this.pes);
+    this.char.grupo.rotation.set(0, this.yaw, 0);
+    if (this.apagado) {
+      this.pes.y += 0.8;
+      this.cair(new THREE.Vector3(0, -1, 0), new THREE.Vector3(1, 0, 0));
+    }
+  }
+
   /** Recebe um empurrão de fora (prop voando, outro jogador no M2). */
   empurrado(impulso: THREE.Vector3): void {
+    if (this.naCarona) return;
     if (this.ragdoll) this.ragdoll.impulso(impulso);
     else this.cair(impulso.clone().multiplyScalar(1 / 20).setY(2.5), new THREE.Vector3(2, 0, 2));
   }
@@ -340,7 +447,9 @@ export class Player {
       andar: r(pr.andar),
       correr: r(pr.correr),
       noAr: pr.noAr,
-      emote: this.emote,
+      emote: this.naCarona ? 'deitar' : this.emote,
+      mao: this.carregando ? '' : this.itemMao,
+      beber: r(this.beber),
       fumando: this.fumante.fumo?.tipo ?? '',
       fumar: r(this.fumante.fumar),
       tosse: r(this.fumante.tosse),
@@ -353,4 +462,28 @@ export class Player {
   frente(): THREE.Vector3 {
     return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw));
   }
+}
+
+/**
+ * Pose de quem está nas costas de alguém: deitado atravessado nos ombros.
+ * `pes` é o ponto nos ombros de quem carrega; `yaw` é o de quem carrega.
+ */
+export function posarNaCarona(char: Character, pes: THREE.Vector3, yaw: number, pr: ParamsPose, t: number, pose: ReturnType<typeof novaPose>, dt: number): void {
+  const g = char.grupo;
+  // a pose "deitar" estende o corpo para -Z a partir da origem; atravessa nos ombros (yaw + 90°)
+  const yawCorpo = yaw + Math.PI / 2;
+  g.rotation.set(0, yawCorpo, 0);
+  g.position.set(pes.x + Math.sin(yawCorpo) * 0.2, pes.y - 0.26, pes.z + Math.cos(yawCorpo) * 0.2);
+  pr.andar = pr.correr = 0;
+  pr.noAr = false;
+  pr.emote = 'deitar';
+  pr.t = t;
+  pr.empurrao = 0;
+  pr.balanco = 0;
+  pr.fumar = pr.tosse = pr.enrolar = pr.beber = pr.carregar = 0;
+  char.itemMao = '';
+  char.comGarrafa = false;
+  char.aplicarPose(poseAnimada(pr, pose), dt);
+  char.posicionarCigarro(0);
+  char.posicionarSeda(0);
 }

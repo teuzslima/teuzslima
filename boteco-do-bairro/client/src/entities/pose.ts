@@ -56,6 +56,10 @@ export interface ParamsPose {
   enrolar?: number;
   /** 0..1: acesso de tosse (curva o corpo). */
   tosse?: number;
+  /** 0..1: levando a bebida/comida à boca (cabeça vai para trás). */
+  beber?: number;
+  /** 0..1: segurando alguém nas costas (braços para trás e corpo curvado). */
+  carregar?: number;
 }
 
 export interface Transf {
@@ -170,6 +174,21 @@ export function poseAnimada(p: ParamsPose, out: Pose = novaPose()): Pose {
     bracoDZ = THREE.MathUtils.lerp(bracoDZ, 0.45, enrolar);
     cabecaX += 0.35 * enrolar;
     inclinaX += 0.08 * enrolar;
+  }
+  const beber = p.beber ?? 0;
+  if (beber > 0) {
+    bracoDX = THREE.MathUtils.lerp(bracoDX, -2.55, beber);
+    bracoDZ = THREE.MathUtils.lerp(bracoDZ, 0.35, beber);
+    cabecaX -= 0.4 * beber;
+  }
+  const carregar = p.carregar ?? 0;
+  if (carregar > 0) {
+    bracoEX = THREE.MathUtils.lerp(bracoEX, -2.7, carregar);
+    bracoDX = THREE.MathUtils.lerp(bracoDX, -2.7, carregar);
+    bracoEZ = THREE.MathUtils.lerp(bracoEZ, 0.6, carregar);
+    bracoDZ = THREE.MathUtils.lerp(bracoDZ, -0.6, carregar);
+    inclinaX += 0.3 * carregar;
+    cabecaX -= 0.2 * carregar;
   }
   const tosse = p.tosse ?? 0;
   if (tosse > 0) {

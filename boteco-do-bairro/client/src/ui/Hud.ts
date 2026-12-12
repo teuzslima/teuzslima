@@ -1,4 +1,4 @@
-import { AVISO_SAUDE, BAIRRO_NOME, MOEDA, formatClock, type Bolsa, type Fumando } from '@boteco/shared';
+import { AVISO_SAUDE, BAIRRO_NOME, DEF_CONSUMIVEIS, FASES, ehConsumivel, formatClock, formatarDinheiro, type Bolsa, type FaseEmb, type Fumando } from '@boteco/shared';
 
 const CONTROLES_TECLADO = [
   ['WASD', 'andar'],
@@ -12,7 +12,10 @@ const CONTROLES_TECLADO = [
   ['Enter', 'conversar'],
   ['C', 'acender / jogar fora o cigarro'],
   ['R', 'enrolar tabaco na seda'],
-  ['G', 'comprar (balcão do mercadinho)'],
+  ['G', 'comprar no balcão · carregar amigo apagado'],
+  ['Q', 'trocar o que está na mão'],
+  ['V', 'beber/comer · água na cara de quem apagou'],
+  ['/pix Nome 10', 'mandar dinheiro de mentirinha'],
   ['Mouse', 'câmera · roda = zoom'],
   ['H', 'mostrar/esconder ajuda'],
   ['Esc', 'soltar o mouse'],
@@ -27,7 +30,8 @@ const CONTROLES_PAD = [
   ['D-pad ← / →', 'sentar / deitar'],
   ['D-pad ↑', 'acender / jogar fora o cigarro'],
   ['D-pad ↓', 'enrolar tabaco na seda'],
-  ['Back / Select', 'comprar (balcão do mercadinho)'],
+  ['Back / Select', 'comprar · carregar amigo'],
+  ['Start / R3', 'trocar item / beber'],
   ['Analógico dir.', 'câmera'],
 ];
 
@@ -41,6 +45,10 @@ export class Hud {
   private entrada: HTMLDivElement;
   private toastEl: HTMLDivElement;
   private bolsaEl: HTMLDivElement;
+  private embEl: HTMLDivElement;
+  private jogoEl: HTMLDivElement;
+  private apagadoEl: HTMLDivElement;
+  private embAntes = '';
   private toastT = 0;
   private ajudaT = 0;
   private bolsaAntes = '';
@@ -61,6 +69,8 @@ export class Hud {
       <div class="hud-fps"></div>
       <div class="hud-toast"></div>
       <div class="hud-bolsa"></div>
+      <div class="hud-emb escondido"></div>
+      <div class="hud-jogo escondido">📺 Hora do jogo no bar · Taça do Bairro</div>
       <div class="hud-entrada">
         <div class="cartao">
           <h1>BOTECO <span>do</span> BAIRRO</h1>
@@ -69,7 +79,7 @@ export class Hud {
           <input id="nome-jogador" maxlength="16" autocomplete="off" spellcheck="false" />
           <div class="sala-info"></div>
           <button>Entrar no bairro</button>
-          <small>Marco 2 · até 8 amigos por sala · mande o link para a turma</small>
+          <small>Marco 3 · até 8 amigos por sala · jogo 18+ · dinheiro de mentirinha</small>
         </div>
       </div>`;
     container.appendChild(this.raiz);
@@ -80,6 +90,12 @@ export class Hud {
     this.entrada = this.raiz.querySelector('.hud-entrada')!;
     this.toastEl = this.raiz.querySelector('.hud-toast')!;
     this.bolsaEl = this.raiz.querySelector('.hud-bolsa')!;
+    this.embEl = this.raiz.querySelector('.hud-emb')!;
+    this.jogoEl = this.raiz.querySelector('.hud-jogo')!;
+    this.apagadoEl = document.createElement('div');
+    this.apagadoEl.className = 'apagado-tela';
+    this.apagadoEl.innerHTML = 'Zzz… apagou.<small>Alguém pode te carregar (G) ou jogar água na sua cara (V). Ou espere passar.</small>';
+    container.appendChild(this.apagadoEl);
     this.montarAjuda(false);
   }
 
@@ -117,24 +133,52 @@ export class Hud {
     this.toastT = 2.8;
   }
 
-  /** Painel da bolsa (cigarros, tabaco, seda, enrolados) e o que está fumando. */
-  bolsa(b: Bolsa, fumo: Fumando | null, carteira: number): void {
+  /** Painel da bolsa: carteira, fumo, o que está na mão e cascos. */
+  bolsa(b: Bolsa, fumo: Fumando | null, carteira: number, mao: string): void {
     const perf = b.enrolados.filter((q) => q === 'perfeito').length;
     const estado = fumo ? `<div class="bolsa-fumando">🚬 fumando ${fumo.tipo === 'enrolado' ? `enrolado (${fumo.qualidade})` : 'cigarro'} · ${Math.max(0, Math.round(fumo.restante * 100))}%</div>` : '';
-    const html = `${estado}
+    const def = ehConsumivel(mao) ? DEF_CONSUMIVEIS[mao] : null;
+    const naMao = def ? `<div class="bolsa-mao">${def.icone} ${def.nome} ×${b.itens[mao] ?? 0} <small>· V usa · Q troca</small></div>` : '';
+    const cascos = b.itens.casco ?? 0;
+    const html = `${estado}${naMao}
       <div class="bolsa-itens">
-        <span title="Carteira (dinheiro de mentirinha)" class="bolsa-carteira">${MOEDA} <b>${carteira}</b></span>
+        <span title="Carteira (dinheiro de mentirinha)" class="bolsa-carteira"><b>${formatarDinheiro(carteira)}</b></span>
         <span title="Maço de cigarro">🚬 <b>${b.cigarros}</b></span>
         <span title="Tabaco (porções)">🍂 <b>${b.tabaco}</b></span>
         <span title="Seda">📜 <b>${b.sedas}</b></span>
         <span title="Enrolados prontos">🌀 <b>${b.enrolados.length}</b>${perf ? ` <i>(${perf}★)</i>` : ''}</span>
         <span title="Isqueiro">${b.isqueiro ? '🔥' : '—'}</span>
+        ${cascos ? `<span title="Cascos para devolver no balcão">🫙 <b>${cascos}</b></span>` : ''}
       </div>
       <div class="bolsa-aviso">${AVISO_SAUDE}</div>`;
     if (html !== this.bolsaAntes) {
       this.bolsaAntes = html;
       this.bolsaEl.innerHTML = html;
     }
+  }
+
+  /** Medidor de embriaguez (só aparece quando bebeu ou está de ressaca). */
+  embriaguez(teor: number, f: FaseEmb, ressaca: number): void {
+    const def = FASES.find((x) => x.fase === f);
+    const mostrar = teor > 0.02 || ressaca > 0.05 || f === 'apagado';
+    let html = '';
+    if (mostrar) {
+      const nome = f === 'apagado' ? 'Apagado' : (def?.nome ?? '');
+      const dica = f === 'apagado' ? 'Zzz…' : ressaca > 0.05 && teor < 0.15 ? 'Ressaca: água e comida ajudam.' : (def?.dica ?? '');
+      html = `<div class="emb-topo"><span>🍺 ${nome}</span>${ressaca > 0.05 ? '<span title="Ressaca">🤕</span>' : ''}</div>
+        <div class="emb-barra"><i style="width:${Math.round(Math.min(1, teor) * 100)}%"></i></div>
+        <div class="emb-dica">${dica}</div>`;
+    }
+    if (html !== this.embAntes) {
+      this.embAntes = html;
+      this.embEl.innerHTML = html;
+      this.embEl.classList.toggle('escondido', !mostrar);
+    }
+    this.apagadoEl.classList.toggle('visivel', f === 'apagado');
+  }
+
+  set horaDoJogo(v: boolean) {
+    this.jogoEl.classList.toggle('escondido', !v);
   }
 
   alternarAjuda(): void {
