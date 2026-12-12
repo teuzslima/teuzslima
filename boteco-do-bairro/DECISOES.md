@@ -55,3 +55,7 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 49 | 2026-12-12 | A casa de show real virou **Xê Music Bar**, com logo próprio (estrela e letras), sem retrato de pessoa real nem marcas | Pedido do usuário (só trocar o nome) e a regra de placas fictícias |
 | 50 | 2026-12-12 | Coreto saiu; a praça ganhou farol, anéis coloridos, pérgola vermelha e bancos de concreto amarelos, como nas fotos | Fidelidade ao lugar sem copiar placas |
 | 51 | 2026-12-12 | Farol e prédios altos feitos em código; o facho são dois cones aditivos girando, sem luz real | Lê bem de longe e custa quase nada no desempenho |
+| 52 | 2026-12-12 | "Barzinho" do pedido = Bar do Sêo Zé (o boteco). A decoração brasileira é só visual: azulejo, bandeirinhas, flâmulas, quadro de giz, filtro de barro, ventilador | O Xê já tem identidade própria de casa de show; o boteco é o bar "de raiz" |
+| 53 | 2026-12-12 | O posto real virou **Posto Pelox**, com logo e cores próprios (sem marca real). Preços do totem são decorativos | Pedido do usuário e a regra de placas fictícias |
+| 54 | 2026-12-12 | O posto ocupa o lugar de duas casas (casa_06 e casa_07); o teste agora pede de 6 a 12 casas | O posto precisa de uma esquina de verdade |
+| 55 | 2026-12-12 | A conveniência vende de tudo menos combustível; o carro e as bombas são cenário | Dirigir não está no escopo; o posto é ponto de encontro e loja |

@@ -72,6 +72,8 @@ Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse 
 - Chão da praça em pedra amarela, **anéis coloridos** pintados em volta da base, **pérgola vermelha**, bancos de concreto com assento amarelo rabiscado, canteiros com meio-fio branco, cajueiros e o churrasquinho
 - **Xê Music Bar** em frente ao farol: paredão rosa com ripado preto em cima, portas pretas e logo redondo (fictício). Dentro tem palco com bateria, caixas de som e luzes azul e roxa, sinuca de borda laranja, mesas de madeira, pilar vermelho, cartazes de shows e o **balcão de paletes**, onde dá para comprar (G)
 - **Prédios altos** de apartamento em volta do bairro, com janelas acesas
+- **Bar do Sêo Zé com cara de boteco brasileiro**: azulejo português nas paredes, bandeira do Brasil e flâmulas de time (fictícios), bandeirinhas de São João no teto e no toldo, ventiladores de teto girando, cardápio no quadro de giz, estufa de salgados, filtro de barro, garrafa de caninha com ervas, caixas de cerveja empilhadas e as plaquinhas "FIADO SÓ AMANHÃ", "PAGOU, BEBEU" e "PROIBIDO falar de política e de time". Na calçada, um cavalete de giz anuncia o forró
+- **Posto Pelox** (fictício) na esquina oeste: cobertura branca com faixa amarela e vermelha, duas ilhas de bombas, totem de preços, calibrador, um carro popular abastecendo e a **Conveniência Pelox 24h**. No caixa da conveniência dá para comprar água, refri, latinha, salgadinho, amendoim, cigarro e isqueiro (G). É proibido fumar perto das bombas
 
 ## O que tem no M3 (noite de bar)
 

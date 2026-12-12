@@ -7,13 +7,13 @@ const faixaRuas = [
 ];
 
 describe('layout do bairro', () => {
-  it('tem entre 8 e 12 casas', () => {
+  it('tem entre 6 e 12 casas', () => {
     const casas = PREDIOS.filter((p) => p.tipo === 'casa').length;
-    expect(casas).toBeGreaterThanOrEqual(8);
+    expect(casas).toBeGreaterThanOrEqual(6);
     expect(casas).toBeLessThanOrEqual(12);
   });
   it('tem bar, mercadinho, pensão e base da GCM', () => {
-    for (const t of ['bar', 'mercadinho', 'pensao', 'base_gcm', 'casa_show']) expect(PREDIOS.some((p) => p.tipo === t)).toBe(true);
+    for (const t of ['bar', 'mercadinho', 'pensao', 'base_gcm', 'casa_show', 'posto']) expect(PREDIOS.some((p) => p.tipo === t)).toBe(true);
   });
   it('ids são únicos', () => {
     expect(new Set(PREDIOS.map((p) => p.id)).size).toBe(PREDIOS.length);
@@ -47,7 +47,7 @@ describe('layout do bairro', () => {
   });
   it('props não nascem dentro de prédios e o layout é determinístico', () => {
     // Bar e mercadinho são ocos (dá para entrar); os outros prédios são maciços no M1.
-    const macicos = PREDIOS.filter((b) => b.tipo !== 'bar' && b.tipo !== 'mercadinho' && b.tipo !== 'casa_show');
+    const macicos = PREDIOS.filter((b) => b.tipo !== 'bar' && b.tipo !== 'mercadinho' && b.tipo !== 'casa_show' && b.tipo !== 'posto');
     for (const p of PROPS) for (const b of macicos) expect(dentro(b, p.x, p.z), `${p.tipo} em ${b.id}`).toBe(false);
     const a = rng(42);
     const b = rng(42);

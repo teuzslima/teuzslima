@@ -7,7 +7,7 @@
  *            z=-7   ├─────── calçada ───┼──── calçada ────┤
  *            z= 0   │═════ Avenida ═════╬═════════════════│
  *            z= 7   ├─────── calçada ───┼──── calçada ────┤
- *                   │ casas    Pensão   │ Praça do Farol  │
+ *                   │ Posto    Pensão   │ Praça do Farol  │
  *            z=30   └─────────────────────────────────────┘
  *                 x=-50                x=0               x=50
  */
@@ -21,7 +21,7 @@ export interface Rect {
   z1: number;
 }
 
-export type TipoPredio = 'casa' | 'bar' | 'mercadinho' | 'pensao' | 'base_gcm' | 'casa_show';
+export type TipoPredio = 'casa' | 'bar' | 'mercadinho' | 'pensao' | 'base_gcm' | 'casa_show' | 'posto';
 
 export interface Predio extends Rect {
   id: string;
@@ -75,8 +75,8 @@ export const PREDIOS: Predio[] = [
   { id: 'casa_05', tipo: 'casa', nome: 'Casa 05', x0: -49, x1: -44, z0: -15, z1: -8, h: 3.2, frente: 'S', cor: '#c3a6f0' },
   // Quadra sudoeste
   { id: 'pensao', tipo: 'pensao', nome: 'Pensão Dona Ciça', x0: -22, x1: -9, z0: 8, z1: 20, h: 6.6, frente: 'N', cor: '#9ed99a' },
-  { id: 'casa_06', tipo: 'casa', nome: 'Casa 06', x0: -32, x1: -24, z0: 8, z1: 17, h: 3.4, frente: 'N', cor: '#f7d08a' },
-  { id: 'casa_07', tipo: 'casa', nome: 'Casa 07', x0: -42, x1: -34, z0: 8, z1: 17, h: 3.4, frente: 'N', cor: '#9fe0f0' },
+  // Posto de gasolina (lote aberto: cobertura com bombas na frente, conveniência no fundo)
+  { id: 'posto', tipo: 'posto', nome: 'Posto Pelox', x0: -43, x1: -24, z0: 8, z1: 25, h: 5.4, frente: 'N', cor: '#f8f9fa' },
   { id: 'casa_08', tipo: 'casa', nome: 'Casa 08', x0: -49, x1: -44, z0: 8, z1: 15, h: 3.2, frente: 'N', cor: '#f0a0a0' },
   // Quadra sudeste
   { id: 'base_gcm', tipo: 'base_gcm', nome: 'Base da Guarda Municipal', x0: 39, x1: 49, z0: 8, z1: 19, h: 3.8, frente: 'N', cor: '#c9d3df' },
@@ -93,6 +93,16 @@ export const FAROL = { x: 31, z: 17.5, raioBase: 4.2, altura: 25.5 };
 /** Pérgola vermelha da praça. */
 export const PERGOLA = { x: 15.5, z: 21.5 };
 export const CHURRASQUINHO = { x: 12.5, z: 10.8 };
+/** Partes do posto: cobertura das bombas, ilhas de bombas, conveniência e totem de preços. */
+export const POSTO = {
+  cobertura: { x0: -40.5, x1: -26.5, z0: 9.2, z1: 16.2, h: 5.2 },
+  ilhas: [
+    { x: -36.5, z: 12.7 },
+    { x: -30.5, z: 12.7 },
+  ],
+  conveniencia: { x0: -42.5, x1: -31, z0: 18.5, z1: 24.5, h: 3.8 },
+  totem: { x: -25.6, z: 8.8 },
+};
 export const PONTO_ONIBUS = { x: 30, z: 5.6 };
 
 export const SPAWN_PADRAO = { x: 17, y: CALCADA_ALTURA, z: -5.4 };
@@ -168,6 +178,8 @@ export const PROPS: PropSpawn[] = (() => {
     out.push({ tipo: 'caixa_cerveja', x: 26.2, z: -8.4, y: CALCADA_ALTURA + i * 0.32, rotY: 0 });
     out.push({ tipo: 'caixa_cerveja', x: 26.2, z: -9.1, y: CALCADA_ALTURA + i * 0.32, rotY: 0 });
   }
+  // Engradados encostados no fundo do bar, do lado da geladeira
+  for (let i = 0; i < 3; i++) out.push({ tipo: 'caixa_cerveja', x: 21.85, z: -22.9, y: CALCADA_ALTURA + i * 0.32, rotY: 0 });
   // Garrafas espalhadas pela calçada e pela rua
   for (let i = 0; i < 22; i++) {
     const x = -40 + r() * 80;

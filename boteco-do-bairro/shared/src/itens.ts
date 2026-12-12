@@ -82,7 +82,7 @@ export function nomeItem(id: ItemLoja): { nome: string; icone: string; detalhe: 
 
 // ───────────── lojas ─────────────
 
-export type LojaId = 'mercadinho' | 'bar' | 'xe';
+export type LojaId = 'mercadinho' | 'bar' | 'xe' | 'pelox';
 
 export interface DefLoja {
   id: LojaId;
@@ -148,6 +148,23 @@ export const LOJAS: Record<LojaId, DefLoja> = {
       { id: 'amendoim', preco: 400 },
     ],
     avisos: [AVISO_ALCOOL, 'Proibido fumar dentro da casa.'],
+    conta: false,
+  },
+  pelox: {
+    id: 'pelox',
+    nome: 'Conveniência Pelox',
+    // janelinha do caixa na frente da conveniência do posto
+    balcao: { x: -36.8, z: 17.4, meiaLargura: 2.2, meiaProfundidade: 1.2 },
+    itens: [
+      { id: 'agua', preco: 300 },
+      { id: 'refri', preco: 550 },
+      { id: 'latinha', preco: 600 },
+      { id: 'salgadinho', preco: 650 },
+      { id: 'amendoim', preco: 450 },
+      { id: 'maco', preco: 1400 },
+      { id: 'isqueiro', preco: 500 },
+    ],
+    avisos: ['Fumar faz mal à saúde. No jogo e na vida.', 'Proibido fumar perto das bombas!', AVISO_ALCOOL],
     conta: false,
   },
 };

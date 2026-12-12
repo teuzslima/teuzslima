@@ -49,6 +49,8 @@ São desenhados com instancing. Com `.glb`, cada cópia vira um objeto separado 
 | `tv_bar` | TV de tubo ou tela plana de parede | 1,90 × 1,10 × 0,10 | ≤ 1500 | pivô no **centro**; precisa de uma malha chamada **`tela`** (plano voltado para +Z), onde o vídeo é projetado no M4 |
 | `jukebox` | jukebox retrô com luzes | 0,90 × 1,80 × 0,60 | ≤ 3000 | |
 | `farol` | farol de ferro treliçado com cone branco, galerias e lanterna | Ø 8,4 × 25,5 | ≤ 15000 | pivô no centro, no chão; o facho é desenhado à parte |
+| `bomba_combustivel` | bomba de combustível com dois bicos e visor | 0,9 × 1,9 × 0,55 | ≤ 1500 | pivô no centro, no chão; frente (visor) em +Z |
+| `cavalete` | cavalete de giz em A ("HOJE TEM") | 0,8 × 1,2 × 0,6 | ≤ 500 | pivô no centro, no chão |
 | `pergola` | pérgola de ferro vermelha | 3,9 × 2,8 × 3,1 | ≤ 1000 | pivô no centro, no chão |
 | `banco_praca` | banco de praça de madeira e ferro | 1,80 × 0,95 × 0,50 | ≤ 1000 | encosto em −Z |
 | `arvore_cajueiro` | cajueiro com cajus amarelos e vermelhos | Ø ~4 × 4,5 | ≤ 3000 | tronco com Ø ≈ 0,5 m na base |
