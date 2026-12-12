@@ -35,15 +35,14 @@ export class Fumante {
     assets?: AssetRegistry,
   ) {
     // Cigarro preso na mão direita, apontando para a frente do boneco (+Z local)
-    this.mao.position.set(0, -0.2, 0.04);
-    this.mao.scale.setScalar(1.6); // proporção de brinquedo: cigarro legível na mão chibi
-    char.partes.bracoD.add(this.mao);
-    const geo = new THREE.CylinderGeometry(0.009, 0.009, 1, 8);
+    this.mao.scale.setScalar(2.1); // proporção de brinquedo: cigarro legível na mão chibi
+    char.suporteCigarro.add(this.mao);
+    const geo = new THREE.CylinderGeometry(0.0095, 0.0095, 1, 10);
     geo.rotateX(Math.PI / 2);
     geo.translate(0, 0, 0.5);
     this.filtro = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#d9a35b', roughness: 0.8 }));
     this.papel = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: '#f4f1ea', roughness: 0.9 }));
-    this.ponta = new THREE.Mesh(new THREE.SphereGeometry(0.011, 8, 6), this.matPonta);
+    this.ponta = new THREE.Mesh(new THREE.SphereGeometry(0.0105, 10, 8), this.matPonta);
     this.chama = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.045, 8), new THREE.MeshBasicMaterial({ color: '#ffd166', toneMapped: false }));
     this.chama.rotation.x = Math.PI / 2;
     this.mao.add(this.filtro, this.papel, this.ponta, this.chama);
@@ -68,7 +67,7 @@ export class Fumante {
     }
     const pego = pegarParaFumar(this.bolsa);
     if (!pego) {
-      this.avisar(this.bolsa.isqueiro ? 'Acabou o cigarro. Aperte R para enrolar um.' : 'Cadê o isqueiro?');
+      this.avisar(this.bolsa.isqueiro ? 'Acabou o cigarro. Enrole um (R) ou compre no mercadinho.' : 'Cadê o isqueiro?');
       return;
     }
     this.fumo = { tipo: pego.tipo, qualidade: pego.qualidade, restante: 1 };

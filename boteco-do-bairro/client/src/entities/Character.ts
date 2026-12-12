@@ -120,6 +120,69 @@ export class Character {
     this.garrafaMao.name = 'garrafa_mao';
     this.garrafaMao.visible = false;
     this.partes.bracoD.add(this.garrafaMao);
+    this.suporteCigarro.name = 'suporte_cigarro';
+    this.grupo.add(this.suporteCigarro);
+    // seda nas mãos (minijogo de enrolar): folha aberta com tabaco, depois um tubinho
+    const matSeda = new THREE.MeshStandardMaterial({ color: '#f3ecdc', roughness: 0.9, side: THREE.DoubleSide });
+    this.sedaPapel = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.09).rotateX(-Math.PI / 2), matSeda);
+    this.sedaTabaco = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.014, 0.03).translate(0.085, 0.008, 0), new THREE.MeshStandardMaterial({ color: '#8a5a26', roughness: 1 }));
+    this.sedaTabaco.position.x = -0.085;
+    this.sedaTubo = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.19, 12).rotateZ(Math.PI / 2), matSeda);
+    this.seda.add(this.sedaPapel, this.sedaTabaco, this.sedaTubo);
+    this.seda.scale.setScalar(1.5);
+    this.seda.name = 'seda_maos';
+    this.seda.visible = false;
+    this.grupo.add(this.seda);
+  }
+
+  /**
+   * Suporte do cigarro (filho do grupo). Segue a mão direita e, no trago, vai para o canto da boca:
+   * preso só na mão ele afundava dentro da cabeça e sumia.
+   */
+  readonly suporteCigarro = new THREE.Group();
+  private static readonly MAO_POS = new THREE.Vector3(0.02, -PARTES.bracoD.meiaAltura - PARTES.bracoD.raio * 0.75, 0.05);
+  private static readonly MAO_ROT = new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.35, -0.25, 0, 'YXZ'));
+  private static readonly BOCA_POS = new THREE.Vector3(-0.07, -0.115, PARTES.cabeca.raio - 0.03);
+  private static readonly BOCA_ROT = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, -0.45, 0, 'YXZ'));
+  private _pm = new THREE.Vector3();
+  private _pb = new THREE.Vector3();
+  private _qm = new THREE.Quaternion();
+  private _qb = new THREE.Quaternion();
+
+  private seda = new THREE.Group();
+  private sedaPapel: THREE.Mesh;
+  private sedaTabaco: THREE.Mesh;
+  private sedaTubo: THREE.Mesh;
+
+  /** Seda entre as mãos: 0 nada, 1 aberta (tabaco 0..1), 2 enrolada. Chamar depois de aplicar a pose. */
+  posicionarSeda(estado: number, tabaco = 1): void {
+    this.seda.visible = estado > 0;
+    if (!this.seda.visible) return;
+    const e = this.partes.bracoE;
+    const d = this.partes.bracoD;
+    this._pm.copy(Character.MAO_POS).setX(0).applyQuaternion(e.quaternion).add(e.position);
+    this._pb.copy(Character.MAO_POS).setX(0).applyQuaternion(d.quaternion).add(d.position);
+    this.seda.position.lerpVectors(this._pm, this._pb, 0.5);
+    // segue o giro do tronco (para frente), folha deitada, um pouco à frente das mãos
+    this.seda.quaternion.copy(this.partes.tronco.quaternion);
+    this.seda.position.add(this._pm.set(0, 0.05, 0.05).applyQuaternion(this.seda.quaternion));
+    this.sedaPapel.visible = estado === 1;
+    this.sedaTabaco.visible = estado === 1 && tabaco > 0.02;
+    this.sedaTabaco.scale.x = Math.max(0.02, tabaco);
+    this.sedaTubo.visible = estado === 2;
+  }
+
+  /** Posiciona o suporte do cigarro: 0 = na mão, 1 = na boca. Chamar depois de aplicar a pose. */
+  posicionarCigarro(fumar: number): void {
+    const w = THREE.MathUtils.smoothstep(fumar, 0.55, 0.9);
+    const mao = this.partes.bracoD;
+    const cab = this.partes.cabeca;
+    this._pm.copy(Character.MAO_POS).applyQuaternion(mao.quaternion).add(mao.position);
+    this._qm.copy(mao.quaternion).multiply(Character.MAO_ROT);
+    this._pb.copy(Character.BOCA_POS).applyQuaternion(cab.quaternion).add(cab.position);
+    this._qb.copy(cab.quaternion).multiply(Character.BOCA_ROT);
+    this.suporteCigarro.position.lerpVectors(this._pm, this._pb, w);
+    this.suporteCigarro.quaternion.slerpQuaternions(this._qm, this._qb, w);
   }
 
   /** Mostra/esconde a garrafa na mão direita. */
