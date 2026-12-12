@@ -59,7 +59,7 @@ describe('embriaguez', () => {
     e.estomago = 0.1;
     const ev = rodar(e, 40, () => 0.1);
     expect(ev).toContain('vomitou');
-    expect(e.estomago).toBe(0);
+    expect(e.estomago).toBeLessThan(0.05);
   });
   it('água baixa o teor e a ressaca', () => {
     const e = novaEmbriaguez();

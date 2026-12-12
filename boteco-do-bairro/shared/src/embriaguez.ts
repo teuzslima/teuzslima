@@ -129,7 +129,8 @@ export function avancar(e: Embriaguez, dt: number, rng: () => number = Math.rand
     if (e.proxVomito <= 0) {
       e.proxVomito = 15 + rng() * 15;
       if (rng() < 0.55 - 0.35 * e.comida) {
-        e.estomago = 0;
+        // põe metade para fora: alivia, mas quem continua bebendo ainda apaga
+        e.estomago *= 0.5;
         e.comida = 0;
         e.teor = Math.max(0, e.teor - 0.05);
         ev.push('vomitou');

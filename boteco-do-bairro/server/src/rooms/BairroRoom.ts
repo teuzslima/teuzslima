@@ -12,6 +12,7 @@ import {
   ehConsumivel,
   formatarDinheiro,
   fumarDaBolsa,
+  enrolarLingua,
   guardarEnrolado,
   horaDoJogo,
   ingerir,
@@ -48,6 +49,8 @@ const RELOGIO_VELOCIDADE = 0.5;
 
 interface Extra {
   ultimoMov: number;
+  /** Posição nova "fora do lugar" (respawn, teleporte) e desde quando ela se mantém coerente. */
+  salto: { p: [number, number, number]; desde: number; ultimo: number } | null;
   ultimoBrinde: number;
   ultimoChat: number;
   /** Perfil salvo (carteira, bolsa, embriaguez). */
@@ -96,6 +99,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     this.onMessage(MSG.pix, (c, m) => this.aoPix(c, m));
     this.onMessage(MSG.carregar, (c, m) => this.aoCarregar(c, m));
     this.onMessage(MSG.extrato, (c) => this.aoExtrato(c));
+    this.onMessage(MSG.perfil, (c) => this.enviarPerfil(c));
     this.clock.setInterval(() => this.passarTempo(1), 1000);
   }
 
@@ -139,7 +143,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     j.z = SPAWN_PADRAO.z + Math.sin(ang) * 0.9 * Math.min(n, 1);
     j.yaw = Math.PI;
     this.state.jogadores.set(client.sessionId, j);
-    this.extra.set(client.sessionId, { ultimoMov: Date.now(), ultimoBrinde: -1e9, ultimoChat: 0, reg, ultimoUso: 0, enrolando: false, ultimoSalvo: Date.now() });
+    this.extra.set(client.sessionId, { ultimoMov: Date.now(), salto: null, ultimoBrinde: -1e9, ultimoChat: 0, reg, ultimoUso: 0, enrolando: false, ultimoSalvo: Date.now() });
     this.broadcast(MSG.aviso, { texto: `${j.nome} chegou no bairro` }, { except: client });
     this.enviarPerfil(client);
     if (mesada) this.responder(client, true, `Caiu a mesada do dia: ${formatarDinheiro(MESADA)}.`);
@@ -169,7 +173,20 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     if (!j || !ex || !m) return;
     const agora = Date.now();
     // teleporte suspeito: ignora a posição (o resto do estado ainda vale)
-    const ok = movimentoPlausivel([j.x, j.y, j.z], m.p, agora - ex.ultimoMov) || j.seq === 0;
+    let ok = movimentoPlausivel([j.x, j.y, j.z], m.p, agora - ex.ultimoMov) || j.seq === 0;
+    if (ok) ex.salto = null;
+    else {
+      // respawn/teleporte legítimo do cliente: se a posição nova continua coerente por meio segundo, aceita
+      const sa = ex.salto;
+      if (sa && movimentoPlausivel(sa.p, m.p, agora - sa.ultimo)) {
+        sa.p = m.p;
+        sa.ultimo = agora;
+        if (agora - sa.desde >= 500) {
+          ok = true;
+          ex.salto = null;
+        }
+      } else ex.salto = { p: m.p, desde: agora, ultimo: agora };
+    }
     ex.ultimoMov = agora;
     if (ok) {
       j.x = m.p[0];
@@ -207,7 +224,8 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     const agora = Date.now();
     if (agora - ex.ultimoChat < 400) return; // anti-flood
     ex.ultimoChat = agora;
-    this.broadcast(MSG.chat, { de: c.sessionId, nome: j.nome, texto });
+    // quem bebeu fala enrolado (o servidor decide, pela embriaguez que ele mesmo conta)
+    this.broadcast(MSG.chat, { de: c.sessionId, nome: j.nome, texto: enrolarLingua(texto, ex.reg.embriaguez.teor) });
   }
 
   private aoEmpurrar(c: Client, bruto: unknown): void {
@@ -395,8 +413,13 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     const s = this.sessao(c);
     if (!s || !s.ex.enrolando) return;
     s.ex.enrolando = false;
-    const q = (bruto as { q?: unknown })?.q;
-    if (q === 'perfeito' || q === 'ok' || q === 'torto') guardarEnrolado(s.ex.reg, q as Qualidade);
+    const m = bruto as { q?: unknown; devolver?: unknown };
+    if (m?.q === 'perfeito' || m?.q === 'ok' || m?.q === 'torto') guardarEnrolado(s.ex.reg, m.q as Qualidade);
+    else if (m?.devolver === true) {
+      // desistiu antes de mexer no tabaco: o material volta
+      s.ex.reg.bolsa.tabaco++;
+      s.ex.reg.bolsa.sedas++;
+    }
     this.salvar(s.ex);
     this.enviarPerfil(c);
   }
@@ -437,6 +460,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     const parte = formatarDinheiro(Math.ceil(total / ids.length));
     const resto = r.resto > 0 ? ` Ficou pendurado ${formatarDinheiro(r.resto)}.` : '';
     this.broadcast(MSG.aviso, { texto: `Conta de ${formatarDinheiro(total)} rachada entre ${ids.length}: ${parte} cada.${resto}` });
+    this.responder(c, true, `Conta rachada: ${parte} cada.`);
   }
 
   private aoPix(c: Client, bruto: unknown): void {

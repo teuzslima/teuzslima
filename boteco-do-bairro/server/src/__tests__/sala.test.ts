@@ -49,6 +49,13 @@ describe('BairroRoom', () => {
     expect(ja.x).toBeCloseTo(17);
     expect(ja.caido).toBe(true);
     expect(ja.rag.length).toBe(TAM_RAGDOLL);
+    // respawn de verdade: a posição nova se mantém coerente e o servidor aceita
+    for (let i = 0; i < 8; i++) {
+      a.send(MSG.mov, mov([97, 0.15, -5 + i * 0.05]));
+      await espera(100);
+    }
+    await espera(100);
+    expect(b.state.jogadores.get(a.sessionId).x).toBeCloseTo(97);
     await Promise.all([a.leave(), b.leave()]);
   });
 
