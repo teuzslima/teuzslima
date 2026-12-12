@@ -3,7 +3,9 @@
 Jogo 3D cooperativo, caótico e fofo, que se passa no **Bairro Santo Caju**, um bairro fictício de uma cidadezinha sergipana.
 Roda no navegador: Three.js + Rapier (física) + TypeScript + Vite.
 
-> **Status: Marco 2 (M2).** Multiplayer de até 8 pessoas por sala, com chat, empurrões, ragdoll e objetos sincronizados. O roteiro completo está em [PLANO.md](PLANO.md).
+> **Status: Marco 3 (M3).** Multiplayer de até 8 pessoas por sala, agora com carteira salva no servidor, bar e mercadinho, bebida, comida e embriaguez (com direito a apagar na praça e ser carregado pelos amigos). O roteiro completo está em [PLANO.md](PLANO.md).
+>
+> Jogo **18+**, com tom de comédia leve. O dinheiro do jogo (**B$**) é de mentirinha: não existe compra com dinheiro de verdade nem saque.
 
 ## Rodar
 
@@ -19,7 +21,9 @@ Ao abrir, a URL ganha um código de sala, por exemplo `?sala=caju-siri-42`. **Ma
 
 Jogar com amigos na mesma rede (Wi-Fi de casa): use o endereço "Network" que o Vite mostra no terminal (ex.: `http://192.168.0.10:5173/?sala=...`). O jogo procura o servidor na mesma máquina, porta 2567. Se o Windows perguntar, libere o Node no firewall.
 
-Sem o servidor rodando, o jogo continua funcionando sozinho (aparece "servidor offline").
+Sem o servidor rodando, o jogo continua funcionando sozinho (aparece "servidor offline"). Nesse modo a carteira fica guardada só no navegador.
+
+A carteira, a bolsa e o "estado do fígado" de cada pessoa ficam no servidor, em `server/dados/boteco.sqlite` (outro caminho: variável `BOTECO_DB`). Ninguém faz cadastro: o navegador guarda um código anônimo e o servidor só guarda o *hash* dele. Abrir uma segunda aba no mesmo navegador entra como **visita**, com uma carteira que não é salva.
 
 Outros comandos:
 
@@ -48,13 +52,37 @@ npm run dev:server   # só o servidor
 | **Enter** | | conversar (o texto aparece num balão em cima da cabeça) |
 | **C** | D-pad ↑ | acender / jogar fora o cigarro |
 | **R** | D-pad ↓ | enrolar tabaco na seda (minijogo) |
-| **G** | Back / Select | comprar no balcão do mercadinho |
+| **G** | Back / Select | comprar no balcão (Mercadinho ou bar do Sêo Zé) · carregar amigo apagado nas costas · largar |
+| **Q** | Start | trocar o que está na mão (bebida, comida, água) |
+| **V** | R3 | beber/comer o que está na mão · com **água**, jogar na cara de quem apagou |
 | **mouse** · **roda** | analógico direito | girar a câmera · zoom |
 | **H** | | mostrar/esconder a ajuda |
 | **F3** | | contador de FPS |
 | **Esc** | | soltar o mouse |
 
+Na loja: **1–8** compram, **P** liga "pendurar na conta da mesa" (só no bar), **X** racha a conta entre quem está no bar, **V** devolve os cascos e **G/Esc** fecha.
+
+Comandos no chat: `/pix Nome 12,50` (manda B$ para alguém da sala), `/extrato` (últimas movimentações) e `/carteira`.
+
 Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse fica preso para controlar a câmera). O apelido e o visual do boneco ficam salvos no navegador.
+
+## O que tem no M3 (noite de bar)
+
+- **Carteira salva no servidor** (SQLite), em centavos de B$, com extrato de cada movimentação. Todo mundo começa com B$ 100 e ganha **B$ 30 de mesada** no primeiro login do dia. Devolver cascos de cerveja no balcão dá B$ 0,50 cada
+- **Dois balcões**: o **Mercadinho Arretado** (água, refri, latinha, salgadinho e fumo) e o **Bar do Sêo Zé** (cerveja, caninha, refri, água, espetinho, caldinho e amendoim). Os avisos de saúde ficam no rodapé da loja
+- **Hora do jogo**: das 21h às 23h do relógio do bairro passa a Taça do Bairro na TV do bar, e o Sêo Zé sobe a cerveja e o espetinho em 30%
+- **Conta da mesa**: no bar dá para pendurar (P) e depois **rachar a conta** (X) entre todo mundo que está no bar. Quem não tem dinheiro paga o que dá, e o resto fica pendurado
+- **Pix** entre a turma pelo chat (`/pix Nome valor`)
+- **Item na mão** (Q) e **beber/comer** (V), com animação de gole e garrafa, lata, copo, espetinho ou caldinho na mão, visíveis para todos
+- **Embriaguez** contada pelo servidor: o álcool vai do estômago para o sangue aos poucos, e comer segura a subida. Fases: sóbrio, alegrinho, tonto, bêbado e trebado. Os efeitos aumentam com a fase:
+  - a visão fica dupla e ondulada e a câmera balança
+  - o controle puxa para os lados, o boneco tropeça nos próprios pés e anda torto
+  - aparecem soluços
+  - o chat sai **enrolado** ("eu tô de booa, *hic* sério")
+- **Passar mal e apagar**: trebado, o boneco pode vomitar (uma poça que some sozinha). Passando do limite, ele **apaga** por até 45 s, com a tela escura e roncando
+- **Ajudar o amigo**: chegue perto de quem apagou e aperte **G** para levar a pessoa **nas costas** (quem carrega anda mais devagar e não corre). Com **água** na mão, **V** joga água na cara e acorda a pessoa
+- **Ressaca**: quem acorda fica com a luz incomodando e corre mais devagar até passar. Água e comida ajudam
+- Medidor de embriaguez com dica ("Bora de água e um caldinho?") e avisos de moderação. Sem glamourizar: o jogo sempre empurra para parar, comer e beber água
 
 ## O que tem no M2 (multiplayer)
 
@@ -77,14 +105,14 @@ Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse 
 - Física: andar com balanço, pular, **tropeçar correndo em objetos leves**, **cair de altura vira ragdoll**, se jogar no chão, levantar com transição suave, empurrar objetos
 - Objetos físicos: garrafas (quebram em cacos), cones, cadeiras, mesas, caixas de cerveja, lixeiras e uma **viatura virada**
 - **Fumo**: todo mundo nasce com um kit (maço, tabaco, seda e isqueiro). Acender, tragar, soltar a baforada e tossir, com fumaça subindo da ponta. **Minijogo de enrolar** em 3 etapas: espalhar o tabaco sem rasgar a seda, enrolar alternando os lados e fechar na hora certa. O enrolado sai **perfeito**, **ok** ou **torto**: o perfeito dura mais, e o torto faz tossir mais. Fumando, o fôlego para correr cai. O aviso de saúde fica no painel
-- **Balcão do mercadinho**: chegue perto da caixa registradora do Mercadinho Arretado e aperte **G** para comprar maço, tabaco, seda e isqueiro com **B$**, um dinheiro de mentirinha (sem compra real nem saque). Todo mundo começa com B$ 60. O aviso de saúde aparece na loja. A carteira ainda não é salva: no M3 ela passa a ser guardada no servidor, e chegam jeitos de ganhar dinheiro.
+- **Balcão do mercadinho**: chegue perto da caixa registradora do Mercadinho Arretado e aperte **G** para comprar com **B$**, um dinheiro de mentirinha (sem compra real nem saque). No M3 a loja ganhou bebidas e comida, e a carteira passou a ser salva no servidor.
 - Pós-processamento: bloom, vinheta e granulado leve
 
 ## Estrutura
 
 ```
 shared/   regras puras, layout do bairro, aparência e protocolo de rede (usados pelo cliente e pelo servidor)
-server/   servidor de salas Colyseus (BairroRoom) + testes com clientes reais
+server/   servidor de salas Colyseus (BairroRoom), persistência (SQLite, com JSON de reserva) + testes com clientes reais
 client/   jogo no navegador
   src/net        conexão com a sala
   src/core       loop, input (teclado/mouse/gamepad)
@@ -92,7 +120,7 @@ client/   jogo no navegador
   src/physics    mundo Rapier
   src/world      construção do bairro e props físicos
   src/entities   boneco, pose procedural, ragdoll, jogador local e jogadores remotos
-  src/gameplay   câmera em 3ª pessoa
+  src/gameplay   câmera em 3ª pessoa, fumo, minijogo de enrolar e economia (local/servidor)
   src/ui         HUD, chat, nomes e balões
   public/assets  modelos .glb, áudio e vídeos da TV (trocáveis, ver ASSETS.md)
 ```
