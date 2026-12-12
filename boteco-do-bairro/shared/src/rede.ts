@@ -1,3 +1,5 @@
+import { ehConsumivel } from './itens';
+
 /**
  * Protocolo cliente ↔ servidor (M2). Regras puras e testáveis; o servidor e o cliente usam as mesmas.
  * Autoridade: o cliente manda no próprio corpo (com validação simples); o servidor arbitra
@@ -20,6 +22,8 @@ export const SALA = {
   /** Distância máxima para o tim-tim (m) e janela de tempo entre os dois brindes (ms). */
   alcanceBrinde: 1.8,
   janelaBrinde: 2500,
+  /** Alcance para carregar um amigo apagado ou jogar água nele (m). */
+  alcanceAjuda: 2.5,
   porta: 2567,
 } as const;
 
@@ -35,6 +39,23 @@ export const MSG = {
   brinde: 'brinde',
   timtim: 'timtim',
   aviso: 'aviso',
+  // M3 — economia e embriaguez (o servidor é a autoridade da carteira e da bolsa)
+  comprar: 'comprar',
+  usar: 'usar',
+  fumar: 'fumar',
+  enrolarIni: 'enrolar_ini',
+  enrolarFim: 'enrolar_fim',
+  cascos: 'cascos',
+  rachar: 'rachar',
+  pix: 'pix',
+  carregar: 'carregar',
+  extrato: 'extrato',
+  /** servidor → dono: carteira e bolsa atualizadas */
+  perfil: 'perfil',
+  /** servidor → dono: resposta de uma ação { ok, msg } */
+  resp: 'resp',
+  /** servidor → todos: algo visível aconteceu { tipo, id, de? } */
+  efeito: 'efeito',
 } as const;
 
 export const EMOTES = ['nenhum', 'acenar', 'dancar', 'brindar', 'sentar', 'deitar'] as const;
@@ -59,6 +80,9 @@ export interface MsgMov {
   enrolar?: number;
   /** O que está nas mãos enrolando: 0 nada, 1 seda aberta, 2 já virou tubo. */
   seda?: number;
+  /** Item na mão (consumível) e quanto está levando à boca (0..1). */
+  mao?: string;
+  beber?: number;
   /** Pose do ragdoll quando caído (TAM_RAGDOLL números) ou ausente quando em pé. */
   rag?: number[];
 }
@@ -96,6 +120,8 @@ export function validarMov(x: unknown): MsgMov | null {
     tosse: c01(m.tosse),
     enrolar: finito(m.enrolar) ? c01(m.enrolar) : 0,
     seda: m.seda === 1 || m.seda === 2 ? m.seda : 0,
+    mao: ehConsumivel(m.mao) ? m.mao : '',
+    beber: finito(m.beber) ? c01(m.beber) : 0,
     rag,
   };
 }

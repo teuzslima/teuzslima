@@ -4,4 +4,6 @@ export * from './layout';
 export * from './fumo';
 export * from './aparencia';
 export * from './rede';
-export * from './loja';
+export * from './itens';
+export * from './economia';
+export * from './embriaguez';

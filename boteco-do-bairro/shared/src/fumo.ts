@@ -1,7 +1,6 @@
 /**
  * Fumo: cigarro de maço, tabaco e seda para enrolar. Regras puras e testáveis.
- * No M3 a bolsa vira o inventário persistente (comprado no mercadinho); por enquanto
- * todo mundo nasce com um kit.
+ * A bolsa é o inventário do jogador (salvo no servidor); quem chega pela primeira vez ganha um kit.
  */
 
 export type Qualidade = 'perfeito' | 'ok' | 'torto';
@@ -14,14 +13,16 @@ export interface Bolsa {
   sedas: number;
   enrolados: Qualidade[];
   isqueiro: boolean;
+  /** Bebidas, comidas e cascos (veja `itens.ts`). */
+  itens: Record<string, number>;
 }
 
-export const BOLSA_INICIAL: Bolsa = { cigarros: 10, tabaco: 12, sedas: 20, enrolados: [], isqueiro: true };
+export const BOLSA_INICIAL: Bolsa = { cigarros: 10, tabaco: 12, sedas: 20, enrolados: [], isqueiro: true, itens: { agua: 1 } };
 
 export const AVISO_SAUDE = 'Fumar faz mal à saúde. No jogo e na vida.';
 
 export function novaBolsa(): Bolsa {
-  return { ...BOLSA_INICIAL, enrolados: [] };
+  return { ...BOLSA_INICIAL, enrolados: [], itens: { ...BOLSA_INICIAL.itens } };
 }
 
 export function podeEnrolar(b: Bolsa): boolean {
