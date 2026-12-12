@@ -82,7 +82,7 @@ export function nomeItem(id: ItemLoja): { nome: string; icone: string; detalhe: 
 
 // ───────────── lojas ─────────────
 
-export type LojaId = 'mercadinho' | 'bar';
+export type LojaId = 'mercadinho' | 'bar' | 'xe';
 
 export interface DefLoja {
   id: LojaId;
@@ -133,6 +133,22 @@ export const LOJAS: Record<LojaId, DefLoja> = {
     ],
     avisos: [AVISO_ALCOOL],
     conta: true,
+  },
+  xe: {
+    id: 'xe',
+    nome: 'Xê Music Bar',
+    // balcão de paletes na parede da direita, do lado de dentro
+    balcao: { x: 38.0, z: -15.5, meiaLargura: 1.1, meiaProfundidade: 3.2 },
+    itens: [
+      { id: 'latinha', preco: 700 },
+      { id: 'cerveja', preco: 1100 },
+      { id: 'cachaca', preco: 600 },
+      { id: 'refri', preco: 600 },
+      { id: 'agua', preco: 400 },
+      { id: 'amendoim', preco: 400 },
+    ],
+    avisos: [AVISO_ALCOOL, 'Proibido fumar dentro da casa.'],
+    conta: false,
   },
 };
 

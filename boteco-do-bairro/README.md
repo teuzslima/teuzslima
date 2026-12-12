@@ -1,6 +1,6 @@
 # Boteco do Bairro 🍺
 
-Jogo 3D cooperativo, caótico e fofo, que se passa no **Bairro Santo Caju**, um bairro fictício de uma cidadezinha sergipana.
+Jogo 3D cooperativo, caótico e fofo, que se passa num bairro inspirado na **Farolândia**, em Aracaju (SE): o farol de ferro no meio da praça colorida, prédios altos de apartamento em volta e o **Xê Music Bar** do outro lado da avenida. Os estabelecimentos e as placas são fictícios.
 Roda no navegador: Three.js + Rapier (física) + TypeScript + Vite.
 
 > **Status: Marco 3 (M3).** Multiplayer de até 8 pessoas por sala, agora com carteira salva no servidor, bar e mercadinho, bebida, comida e embriaguez (com direito a apagar na praça e ser carregado pelos amigos). O roteiro completo está em [PLANO.md](PLANO.md).
@@ -66,10 +66,17 @@ Comandos no chat: `/pix Nome 12,50` (manda B$ para alguém da sala), `/extrato` 
 
 Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse fica preso para controlar a câmera). O apelido e o visual do boneco ficam salvos no navegador.
 
+## A Farolândia
+
+- **Farol** de ferro no meio da **Praça do Farol** (~25 m): pernas pretas abertas até o disco da plataforma, cone branco pichado, torre treliçada com tubo branco, galerias e a lanterna acesa, com **facho girando** à noite
+- Chão da praça em pedra amarela, **anéis coloridos** pintados em volta da base, **pérgola vermelha**, bancos de concreto com assento amarelo rabiscado, canteiros com meio-fio branco, cajueiros e o churrasquinho
+- **Xê Music Bar** em frente ao farol: paredão rosa com ripado preto em cima, portas pretas e logo redondo (fictício). Dentro tem palco com bateria, caixas de som e luzes azul e roxa, sinuca de borda laranja, mesas de madeira, pilar vermelho, cartazes de shows e o **balcão de paletes**, onde dá para comprar (G)
+- **Prédios altos** de apartamento em volta do bairro, com janelas acesas
+
 ## O que tem no M3 (noite de bar)
 
 - **Carteira salva no servidor** (SQLite), em centavos de B$, com extrato de cada movimentação. Todo mundo começa com B$ 100 e ganha **B$ 30 de mesada** no primeiro login do dia. Devolver cascos de cerveja no balcão dá B$ 0,50 cada
-- **Dois balcões**: o **Mercadinho Arretado** (água, refri, latinha, salgadinho e fumo) e o **Bar do Sêo Zé** (cerveja, caninha, refri, água, espetinho, caldinho e amendoim). Os avisos de saúde ficam no rodapé da loja
+- **Balcões**: o **Xê Music Bar** (latinha, cerveja, caninha, refri, água e amendoim), o **Mercadinho Arretado** (água, refri, latinha, salgadinho e fumo) e o **Bar do Sêo Zé** (cerveja, caninha, refri, água, espetinho, caldinho e amendoim). Os avisos de saúde ficam no rodapé da loja
 - **Hora do jogo**: das 21h às 23h do relógio do bairro passa a Taça do Bairro na TV do bar, e o Sêo Zé sobe a cerveja e o espetinho em 30%
 - **Conta da mesa**: no bar dá para pendurar (P) e depois **rachar a conta** (X) entre todo mundo que está no bar. Quem não tem dinheiro paga o que dá, e o resto fica pendurado
 - **Pix** entre a turma pelo chat (`/pix Nome valor`)
@@ -100,7 +107,7 @@ Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse 
 
 - Bairro noturno: avenida + rua transversal, calçadas de pedra portuguesa em ondas, postes com luz âmbar e fios bagunçados, muros pichados, faixa de pedestre e obra da prefeitura "com entrega prevista para 2019"
 - **Bar do Sêo Zé**: toldo listrado, varal de lâmpadas, mesas e cadeiras de plástico amarelas, balcão, banquinhos, prateleira de garrafas, geladeira, sinuca, TV, jukebox e banheiro
-- **Mercadinho Arretado** (dá para entrar), **Pensão Dona Ciça**, **Base da Guarda Municipal**, 9 casas com murinho, **Praça do Cajueiro** com coreto, bancos, cajueiros e **churrasquinho** soltando fumaça, ponto de ônibus
+- **Mercadinho Arretado** (dá para entrar), **Pensão Dona Ciça**, **Base da Guarda Municipal**, 9 casas com murinho, praça com bancos, cajueiros e **churrasquinho** soltando fumaça (no M3 virou a **Praça do Farol**), ponto de ônibus
 - Boneco chibi procedural com aparência aleatória (pele, cabelo, roupa, tênis, boné/chapéu de palha, óculos)
 - Física: andar com balanço, pular, **tropeçar correndo em objetos leves**, **cair de altura vira ragdoll**, se jogar no chão, levantar com transição suave, empurrar objetos
 - Objetos físicos: garrafas (quebram em cacos), cones, cadeiras, mesas, caixas de cerveja, lixeiras e uma **viatura virada**

@@ -78,7 +78,7 @@ export class Loja {
     this.naConta = false;
     this.desenhado = '';
     this.atualizar(estado);
-    this.mensagem(true, loja === 'bar' ? 'Sêo Zé: "Diga, meu rei. Vai o quê?"' : 'Boa noite! Vai querer o quê?');
+    this.mensagem(true, loja === 'bar' ? 'Sêo Zé: "Diga, meu rei. Vai o quê?"' : loja === 'xe' ? 'Hoje tem banda! Pede aí no balcão.' : 'Boa noite! Vai querer o quê?');
     this.painel.classList.remove('escondido');
     this.dica.classList.add('escondido');
     // solta o mouse para dar para clicar nos produtos

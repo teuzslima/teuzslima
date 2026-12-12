@@ -3,9 +3,11 @@ import {
   BAR_AREA_EXTERNA,
   CALCADA_ALTURA,
   CALCADA_FIM,
+  BAIRRO_NOME,
   CHURRASQUINHO,
-  CORETO,
+  FAROL,
   LIMITES,
+  PERGOLA,
   POSTES,
   PRACA,
   PRACA_NOME,
@@ -19,6 +21,7 @@ import type { Physics } from '../physics/Physics';
 import { caixa, mat, type AssetRegistry } from '../assets/AssetRegistry';
 import { mesclarEstaticos } from '../render/merge';
 import { asfalto, calcadaOndas, faixaCentral, ladrilho, letreiro, listras, muroPichado, pocaDeLuz, telaTV } from '../render/textures';
+import { ALTURA_LANTERNA, cartazShow, criarFacho, criarFarol, logoXe, torreApartamentos } from './marcos';
 
 const ALTURA_POSTE = 6.6;
 const H = CALCADA_ALTURA;
@@ -68,10 +71,12 @@ export class Bairro {
   /** Tela da TV do bar (ganha canais sincronizados no M4). */
   tela: THREE.Mesh | null = null;
   private r = rng(7);
+  /** Fachos do farol (giram; ficam fora do grupo mesclado). */
+  private facho: THREE.Group | null = null;
 
   constructor(
     private fisica: Physics,
-    scene: THREE.Scene,
+    private scene: THREE.Scene,
     private assets: AssetRegistry,
   ) {
     scene.add(this.grupo);
@@ -83,6 +88,7 @@ export class Bairro {
     this.pontoDeOnibus();
     this.postes();
     this.horizonte();
+    this.torres();
     // Junta tudo que é estático (menos visuais que serão trocados por .glb)
     mesclarEstaticos(this.grupo, (o) => !!o.name && this.assets.tem(o.name));
     for (let i = 0; i < 4; i++) {
@@ -258,6 +264,7 @@ export class Bairro {
   private predio(p: Predio): void {
     if (p.tipo === 'bar') return this.bar(p);
     if (p.tipo === 'mercadinho') return this.mercadinho(p);
+    if (p.tipo === 'casa_show') return this.xe(p);
     const w = p.x1 - p.x0;
     const d = p.z1 - p.z0;
     const cx = (p.x0 + p.x1) / 2;
@@ -338,7 +345,7 @@ export class Bairro {
       }
       const placa = new THREE.Mesh(
         new THREE.PlaneGeometry(6.5, 1.0),
-        new THREE.MeshBasicMaterial({ map: letreiro('GUARDA MUNICIPAL', 'Base do Bairro Santo Caju • Disque Zé-Ajuda', { fundo: '#1f3a68', cor: '#ffffff', borda: '#ffd43b' }), toneMapped: false }),
+        new THREE.MeshBasicMaterial({ map: letreiro('GUARDA MUNICIPAL', `Base da ${BAIRRO_NOME} • Disque Zé-Ajuda`, { fundo: '#1f3a68', cor: '#ffffff', borda: '#ffd43b' }), toneMapped: false }),
       );
       placa.position.set(0, 3.15, 0.12);
       fg.add(placa);
@@ -367,7 +374,7 @@ export class Bairro {
   }
 
   /** Paredes ocas com vão de porta de aço (bar e mercadinho, frente sul). */
-  private lojaOca(p: Predio, vaoX0: number, vaoX1: number, corDentro: string): void {
+  private lojaOca(p: Predio, vaoX0: number, vaoX1: number, corDentro: string, opts: { rolo?: boolean; alturaVao?: number } = {}): void {
     const e = 0.3;
     const h = p.h;
     const mFora = mat(p.cor, { rough: 0.85 });
@@ -386,7 +393,7 @@ export class Bairro {
     parede(p.x1 - e, p.x1, p.z0, p.z1); // direita
     parede(p.x0, vaoX0, p.z1 - e, p.z1); // frente esq.
     parede(vaoX1, p.x1, p.z1 - e, p.z1); // frente dir.
-    parede(vaoX0, vaoX1, p.z1 - e, p.z1, 3.0, h); // verga acima da porta
+    parede(vaoX0, vaoX1, p.z1 - e, p.z1, opts.alturaVao ?? 3.0, h); // verga acima da porta
     // laje (com colisor: segura a câmera dentro da loja)
     const laje = caixa(p.x1 - p.x0 + 0.4, 0.25, p.z1 - p.z0 + 0.4, mat('#8a8178', { rough: 0.9 }), (p.x0 + p.x1) / 2, H + h + 0.12, (p.z0 + p.z1) / 2);
     this.add(laje);
@@ -400,6 +407,7 @@ export class Bairro {
     this.add(caixa(bx1 - bx0, hb, 0.02, mDentro, (bx0 + bx1) / 2, H + hb / 2, bz0 + 0.01));
     this.add(caixa(0.02, hb, bz1 - bz0, mDentro, bx0 + 0.01, H + hb / 2, (bz0 + bz1) / 2));
     this.add(caixa(0.02, hb, bz1 - bz0, mDentro, bx1 - 0.01, H + hb / 2, (bz0 + bz1) / 2));
+    if (opts.rolo === false) return;
     // porta de aço enrolada em cima do vão
     const rolo = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, vaoX1 - vaoX0, 16), mat('#8c939d', { metal: 0.7, rough: 0.4 }));
     rolo.rotation.z = Math.PI / 2;
@@ -668,7 +676,8 @@ export class Bairro {
     const p = PRACA;
     const w = p.x1 - p.x0;
     const d = p.z1 - p.z0;
-    const t = ladrilho('#c9b79c', '#b5a284', 10);
+    // pedra portuguesa amarela, como na praça do farol
+    const t = ladrilho('#e9b43c', '#d99d2b', 10);
     t.repeat.set(w / 4, d / 4);
     const piso = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.9 }));
     piso.rotation.x = -Math.PI / 2;
@@ -678,78 +687,45 @@ export class Bairro {
     // canteiros de grama
     const grama = mat('#2f6b34', { rough: 1 });
     for (const [gx, gz, gw, gd] of [
-      [13, 24.5, 6, 5],
-      [33, 24.5, 6, 5],
-      [33, 12.5, 6, 5],
+      [12, 25.5, 5, 4],
+      [34.5, 26, 4.5, 3.5],
+      [35, 10.5, 3, 2.4],
     ]) {
-      const c = caixa(gw, 0.12, gd, grama, gx, H + 0.06, gz);
+      // canteiro de terra/grama com meio-fio branco
+      this.add(caixa(gw + 0.3, 0.16, gd + 0.3, mat('#f1efe8', { rough: 0.8 }), gx, H + 0.08, gz));
+      const c = caixa(gw, 0.18, gd, grama, gx, H + 0.09, gz);
       c.castShadow = false;
       this.add(c);
     }
 
-    // Coreto
-    const { x, z, raio } = CORETO;
-    const coreto = this.assets.visual('coreto', () => {
-      const g = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.CylinderGeometry(raio, raio + 0.1, 0.3, 8), mat('#f1e7d6', { rough: 0.8 }));
-      base.position.y = 0.15;
-      base.receiveShadow = base.castShadow = true;
-      g.add(base);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 2.8, 8), mat('#ffffff'));
-        col.position.set(Math.cos(a) * (raio - 0.25), 1.7, Math.sin(a) * (raio - 0.25));
-        col.castShadow = true;
-        g.add(col);
-      }
-      const teto = new THREE.Mesh(new THREE.ConeGeometry(raio + 0.4, 1.5, 8), mat('#c0392b', { rough: 0.7 }));
-      teto.position.y = 3.85;
-      teto.rotation.y = Math.PI / 8;
-      teto.castShadow = true;
-      g.add(teto);
-      const pont = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mat('#ffd43b', { metal: 0.6, rough: 0.3 }));
-      pont.position.y = 4.65;
-      g.add(pont);
-      return g;
-    });
-    coreto.position.set(x, H, z);
-    this.add(coreto);
-    this.fisica.addStaticCylinder(x, H + 0.15, z, 0.15, raio);
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2 + Math.PI / 8;
-      this.fisica.addStaticCylinder(x + Math.cos(a) * (raio - 0.25), H + 1.7, z + Math.sin(a) * (raio - 0.25), 1.4, 0.1, true);
-    }
-    // luz no coreto
-    const lc = new THREE.PointLight('#ffd28a', 20, 10, 1.5);
-    lc.position.set(x, H + 3.1, z);
-    this.add(lc);
-    this.add(caixa(0.25, 0.25, 0.25, mat('#fff2c0', { emissive: '#ffd28a', emissiveIntensity: 3 }), x, H + 3.0, z));
+    this.farol();
+    this.pergola();
     const placa = new THREE.Mesh(
       new THREE.PlaneGeometry(3.6, 0.9),
-      new THREE.MeshBasicMaterial({ map: letreiro(PRACA_NOME.toUpperCase(), 'Inaugurada pelo prefeito em algum ano aí', { fundo: '#1b4332', cor: '#ffffff', borda: '#d4af37' }), toneMapped: false }),
+      new THREE.MeshBasicMaterial({ map: letreiro(PRACA_NOME.toUpperCase(), `${BAIRRO_NOME} • Desde quando o mar era aqui perto`, { fundo: '#1b4332', cor: '#ffffff', borda: '#d4af37' }), toneMapped: false }),
     );
-    placa.position.set(22, H + 1.6, p.z0 + 0.2);
+    placa.position.set(19, H + 1.6, p.z0 + 0.2);
     this.add(placa);
-    for (const s of [-1, 1]) {
-      this.add(caixa(0.08, 1.2, 0.08, mat('#333'), 22 + s * 1.6, H + 0.6, p.z0 + 0.15));
-    }
+    for (const s of [-1, 1]) this.add(caixa(0.08, 1.2, 0.08, mat('#333'), 19 + s * 1.6, H + 0.6, p.z0 + 0.15));
 
     // Bancos
     const bancos: [number, number, number][] = [
-      [17, 14, Math.PI / 4],
-      [29, 14, -Math.PI / 4],
-      [17, 23.5, -Math.PI / 4 + Math.PI],
-      [29, 23.5, Math.PI / 4 + Math.PI],
-      [12, 18.5, Math.PI / 2],
-      [34, 18.5, -Math.PI / 2],
+      [15.5, 12.6, 0],
+      [21.5, 12.6, 0],
+      [20.5, 25.8, Math.PI],
+      [27, 26.2, Math.PI],
+      [11.4, 17.5, Math.PI / 2],
+      [23.2, 17.5, -Math.PI / 2],
     ];
     for (const [bx, bz, rot] of bancos) {
+      // banco da praça do farol: pés de concreto e assento de madeira pintado de amarelo (e rabiscado)
       const b = this.assets.visual('banco_praca', () => {
         const g = new THREE.Group();
-        const madeira = mat('#8b5a2b', { rough: 0.8 });
-        g.add(caixa(1.8, 0.08, 0.5, madeira, 0, 0.45, 0));
-        g.add(caixa(1.8, 0.4, 0.06, madeira, 0, 0.75, -0.24));
-        for (const s of [-1, 1]) g.add(caixa(0.08, 0.45, 0.45, mat('#2b2b2b', { metal: 0.5 }), s * 0.8, 0.22, 0));
+        const concreto = mat('#c9c0b1', { rough: 0.95 });
+        const tampo = new THREE.MeshStandardMaterial({ map: muroPichado(77, '#e6c75a'), roughness: 0.8 });
+        g.add(caixa(1.9, 0.12, 0.52, tampo, 0, 0.46, 0));
+        g.add(caixa(1.9, 0.5, 0.08, tampo, 0, 0.8, -0.24));
+        for (const s of [-1, 1]) g.add(caixa(0.35, 0.4, 0.4, concreto, s * 0.62, 0.2, 0));
         return g;
       });
       b.position.set(bx, H, bz);
@@ -859,6 +835,327 @@ export class Bairro {
       this.add(s);
       this.fumaca.push({ s, t: i / 14 });
     }
+  }
+
+  /** O farol no meio da praça, com os anéis coloridos pintados no chão em volta. */
+  private farol(): void {
+    const { x, z } = FAROL;
+    // anéis coloridos (de dentro para fora) e o miolo de terra/grama da base
+    const aneis: [number, number, string][] = [
+      [0, 4.5, '#7d6b52'],
+      [4.5, 4.9, '#4dabf7'],
+      [4.9, 5.3, '#f06595'],
+      [5.3, 5.7, '#ffd43b'],
+      [5.7, 6.1, '#ff6b2c'],
+    ];
+    aneis.forEach(([r0, r1, cor], i) => {
+      const geo = r0 === 0 ? new THREE.CircleGeometry(r1, 48) : new THREE.RingGeometry(r0, r1, 64);
+      const m = new THREE.MeshStandardMaterial({ color: cor, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -1 - i, polygonOffsetUnits: -1 - i });
+      const a = new THREE.Mesh(geo, m);
+      a.rotation.x = -Math.PI / 2;
+      a.position.set(x, H + 0.012 + i * 0.002, z);
+      a.receiveShadow = true;
+      this.add(a);
+    });
+    const farol = this.assets.visual('farol', criarFarol);
+    farol.position.set(x, H, z);
+    this.add(farol);
+    // colisores: as 8 pernas no chão e a coluna do meio
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      this.fisica.addStaticCylinder(x + Math.cos(a) * 4.0, H + 0.9, z + Math.sin(a) * 4.0, 0.9, 0.14, true);
+    }
+    this.fisica.addStaticCylinder(x, H + 2.5, z, 2.5, 0.25, true);
+    // facho girando lá em cima (fora do grupo estático)
+    this.facho = criarFacho();
+    this.facho.position.set(x, H + ALTURA_LANTERNA, z);
+    this.scene.add(this.facho);
+    // refletor embaixo do disco, iluminando a base
+    const l = new THREE.PointLight('#ffe2b0', 26, 13, 1.5);
+    l.position.set(x, H + 4.4, z);
+    this.add(l);
+  }
+
+  /** Pérgola de ferro vermelha da praça. */
+  private pergola(): void {
+    const { x, z } = PERGOLA;
+    const g = this.assets.visual('pergola', () => {
+      const g = new THREE.Group();
+      const vermelho = mat('#d6336c', { rough: 0.5, metal: 0.3 });
+      const w = 3.4;
+      const d = 2.6;
+      const h = 2.7;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) g.add(caixa(0.12, h, 0.12, vermelho, (sx * w) / 2, h / 2, (sz * d) / 2));
+      for (const sz of [-1, 1]) g.add(caixa(w + 0.5, 0.16, 0.1, vermelho, 0, h, (sz * d) / 2));
+      for (let i = 0; i < 9; i++) g.add(caixa(0.07, 0.1, d + 0.5, vermelho, -w / 2 + (i * w) / 8, h + 0.13, 0));
+      return g;
+    });
+    g.position.set(x, H, z);
+    this.add(g);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) this.fisica.addStaticCylinder(x + sx * 1.7, H + 1.35, z + sz * 1.3, 1.35, 0.08, true);
+  }
+
+  /** Xê Music Bar: casa de show com paredão rosa, ripado preto, palco, sinuca e balcão de paletes. */
+  private xe(p: Predio): void {
+    const vao0 = 33.6;
+    const vao1 = 36.4;
+    this.lojaOca(p, vao0, vao1, '#1b1b22', { rolo: false, alturaVao: 2.8 });
+    const y = H;
+    const e = 0.3;
+    const ix0 = p.x0 + e;
+    const ix1 = p.x1 - e;
+    const iz0 = p.z0 + e;
+    const iz1 = p.z1 - e;
+    const cxI = (ix0 + ix1) / 2;
+    const czI = (iz0 + iz1) / 2;
+    const preto = mat('#17171c', { rough: 0.9 });
+
+    // ── fachada ──
+    // ripado preto por cima do paredão rosa (passa um pouco da laje)
+    this.add(caixa(p.x1 - p.x0, 2.1, 0.06, mat('#111114', { rough: 0.9 }), (p.x0 + p.x1) / 2, y + 3.95, p.z1 + 0.04));
+    const nRipas = Math.floor((p.x1 - p.x0) / 0.24);
+    const ripa = mat('#2a2a30', { rough: 0.8 });
+    for (let i = 0; i < nRipas; i++) this.add(caixa(0.1, 2.1, 0.06, ripa, p.x0 + 0.12 + i * 0.24, y + 3.95, p.z1 + 0.1));
+    // portas pretas (duas fechadas e o portão grande aberto)
+    for (const dx of [30.3, 39.2]) {
+      this.add(caixa(0.95, 2.15, 0.08, preto, dx, y + 1.08, p.z1 + 0.05));
+      this.add(caixa(0.06, 0.06, 0.06, mat('#888', { metal: 0.8 }), dx + 0.35, y + 1.05, p.z1 + 0.11));
+    }
+    // folhas do portão grande, abertas encostadas na parede
+    for (const dx of [vao0 - 0.75, vao1 + 0.75]) this.add(caixa(1.4, 2.8, 0.06, preto, dx, y + 1.4, p.z1 + 0.05));
+    this.add(caixa(vao1 - vao0 + 0.3, 0.15, 0.1, preto, (vao0 + vao1) / 2, y + 2.85, p.z1 + 0.05));
+    // logo redondo
+    const logo = new THREE.Mesh(new THREE.CircleGeometry(0.85, 40), new THREE.MeshBasicMaterial({ map: logoXe(), transparent: true, toneMapped: false }));
+    logo.position.set(36.6, y + 3.85, p.z1 + 0.16);
+    this.add(logo);
+    this.add(caixa(0.25, 0.08, 0.3, mat('#fff2c0', { emissive: '#ffd27a', emissiveIntensity: 3 }), 36.6, y + 4.85, p.z1 + 0.3));
+    // arandelas sobre as portas
+    for (const lx of [30.3, 35, 39.2]) this.add(caixa(0.3, 0.1, 0.12, mat('#fff2c0', { emissive: '#ffc061', emissiveIntensity: 2.5 }), lx, y + 2.6, p.z1 + 0.12));
+
+    // ── dentro ──
+    // paredes pretas até o teto e forro branco
+    this.add(caixa(ix1 - ix0, p.h, 0.02, preto, cxI, y + p.h / 2, iz0 + 0.02));
+    this.add(caixa(0.02, p.h, iz1 - iz0, preto, ix0 + 0.02, y + p.h / 2, czI));
+    this.add(caixa(0.02, p.h, iz1 - iz0, preto, ix1 - 0.02, y + p.h / 2, czI));
+    this.add(caixa(vao0 - ix0, p.h, 0.02, preto, (ix0 + vao0) / 2, y + p.h / 2, iz1 - 0.02));
+    this.add(caixa(ix1 - vao1, p.h, 0.02, preto, (vao1 + ix1) / 2, y + p.h / 2, iz1 - 0.02));
+    const forro = new THREE.Mesh(new THREE.PlaneGeometry(ix1 - ix0, iz1 - iz0), new THREE.MeshStandardMaterial({ map: ladrilho('#d9d9de', '#c8c8ce', 6), roughness: 0.9 }));
+    forro.rotation.x = Math.PI / 2;
+    forro.position.set(cxI, y + p.h - 0.04, czI);
+    this.add(forro);
+    const piso = new THREE.Mesh(new THREE.PlaneGeometry(ix1 - ix0, iz1 - iz0), new THREE.MeshStandardMaterial({ color: '#34323a', roughness: 0.7 }));
+    piso.rotation.x = -Math.PI / 2;
+    piso.position.set(cxI, y + 0.005, czI);
+    piso.receiveShadow = true;
+    this.add(piso);
+
+    // palco no fundo, com degrau
+    const pz0 = iz0;
+    const pz1 = iz0 + 2.9;
+    const px0 = ix0 + 0.6;
+    const px1 = 38.0;
+    this.add(caixa(px1 - px0, 0.5, pz1 - pz0, mat('#26252c', { rough: 0.6 }), (px0 + px1) / 2, y + 0.25, (pz0 + pz1) / 2));
+    this.fisica.addStaticBox((px0 + px1) / 2, y + 0.25, (pz0 + pz1) / 2, (px1 - px0) / 2, 0.25, (pz1 - pz0) / 2);
+    this.add(caixa(4.5, 0.25, 0.45, mat('#3a3842'), 33, y + 0.125, pz1 + 0.22));
+    this.fisica.addStaticBox(33, y + 0.125, pz1 + 0.22, 2.25, 0.125, 0.22);
+    const yp = y + 0.5;
+    // cortina, treliça de luz e refletores coloridos
+    this.add(caixa(px1 - px0, 3.6, 0.05, mat('#3d0c18', { rough: 1 }), (px0 + px1) / 2, yp + 1.8, pz0 + 0.08));
+    this.add(caixa(px1 - px0, 0.25, 0.25, preto, (px0 + px1) / 2, y + 4.0, pz1 - 0.2));
+    for (const tx of [px0 + 0.15, px1 - 0.15]) this.add(caixa(0.25, 4.0, 0.25, preto, tx, y + 2.0, pz1 - 0.2));
+    for (let i = 0; i < 6; i++) {
+      const cor = i % 2 ? '#4c6ef5' : '#cc5de8';
+      this.add(caixa(0.25, 0.25, 0.3, mat(cor, { emissive: cor, emissiveIntensity: 3 }), px0 + 1 + i * 1.4, y + 3.75, pz1 - 0.2));
+    }
+    // bateria
+    const bat = this.assets.visual('bateria', () => {
+      const g = new THREE.Group();
+      const casco = mat('#9c1c2c', { rough: 0.35, metal: 0.2 });
+      const pele = mat('#f1f1ea', { rough: 0.7 });
+      const cromo = mat('#c9ced6', { metal: 0.9, rough: 0.25 });
+      const bumbo = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.4, 20), [casco, pele, pele]);
+      bumbo.rotation.x = Math.PI / 2;
+      bumbo.position.y = 0.33;
+      g.add(bumbo);
+      for (const [tx, ty, tz, tr] of [
+        [-0.35, 0.62, 0.2, 0.17],
+        [0.12, 0.78, -0.05, 0.13],
+        [-0.12, 0.8, -0.05, 0.13],
+        [0.5, 0.5, 0.15, 0.2],
+      ]) {
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(tr, tr, 0.16, 16), [casco, pele, pele]);
+        t.position.set(tx, ty, tz);
+        g.add(t);
+      }
+      for (const [cx, cy, cz] of [
+        [-0.6, 1.15, -0.1],
+        [0.65, 1.25, -0.15],
+      ]) {
+        const prato = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.015, 20), mat('#d4a72c', { metal: 0.9, rough: 0.3 }));
+        prato.position.set(cx, cy, cz);
+        prato.rotation.z = 0.15;
+        g.add(prato);
+        g.add(caixa(0.025, cy, 0.025, cromo, cx, cy / 2, cz));
+      }
+      const banco = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.08, 12), mat('#111'));
+      banco.position.set(0, 0.5, -0.6);
+      g.add(banco);
+      g.add(caixa(0.04, 0.5, 0.04, cromo, 0, 0.25, -0.6));
+      return g;
+    });
+    bat.position.set(32.6, yp, pz0 + 1.3);
+    this.add(bat);
+    // caixas de som / amplificadores
+    for (const ax of [px0 + 0.6, px1 - 0.6]) {
+      this.add(caixa(0.8, 1.3, 0.55, mat('#141418', { rough: 0.6 }), ax, yp + 0.65, pz0 + 0.55));
+      this.add(caixa(0.7, 1.1, 0.02, mat('#2c2c33', { rough: 1 }), ax, yp + 0.65, pz0 + 0.84));
+    }
+    // pedestais de microfone
+    for (const mx of [30.6, 35.2]) {
+      this.add(caixa(0.025, 1.5, 0.025, mat('#222', { metal: 0.6 }), mx, yp + 0.75, pz1 - 0.5));
+      const mic = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), mat('#999', { metal: 0.8 }));
+      mic.position.set(mx, yp + 1.55, pz1 - 0.45);
+      this.add(mic);
+    }
+
+    // balcão de paletes com fita de LED (lado direito)
+    const balcao = this.assets.visual('balcao_paletes', () => {
+      const g = new THREE.Group();
+      const madeira = mat('#c49a62', { rough: 0.85 });
+      const fresta = mat('#5c4129', { rough: 1 });
+      g.add(caixa(0.8, 1.05, 6, madeira, 0, 0.525, 0));
+      for (let i = 1; i < 7; i++) g.add(caixa(0.02, 0.03, 6, fresta, -0.41, i * 0.15, 0));
+      g.add(caixa(0.95, 0.07, 6.15, mat('#5a3d27', { rough: 0.5 }), 0, 1.09, 0));
+      g.add(caixa(0.03, 0.05, 6, mat('#ffd166', { emissive: '#ffb703', emissiveIntensity: 2.5 }), -0.42, 0.98, 0));
+      g.add(caixa(0.03, 0.05, 6, mat('#ffd166', { emissive: '#ffb703', emissiveIntensity: 2.5 }), -0.42, 0.08, 0));
+      return g;
+    });
+    balcao.position.set(39.2, y, -15.5);
+    this.add(balcao);
+    this.fisica.addStaticBox(39.2, y + 0.56, -15.5, 0.45, 0.56, 3.05);
+    // prateleira com garrafas e geladeira vermelha atrás do balcão
+    for (const yy of [1.4, 1.95]) this.add(caixa(0.3, 0.04, 4.5, mat('#4a2c1d'), ix1 - 0.17, y + yy, -16));
+    for (let i = 0; i < 16; i++) {
+      const gz = -18 + i * 0.27;
+      for (const yy of [1.4, 1.95]) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.3, 8), mat(['#2f7d32', '#7a4a1e', '#c9a227', '#e9ecef'][(i + yy * 10) % 4 | 0], { rough: 0.15 }));
+        b.position.set(ix1 - 0.17, y + yy + 0.17, gz);
+        this.add(b);
+      }
+    }
+    this.add(caixa(0.8, 2.0, 0.9, mat('#c92a2a', { rough: 0.4 }), ix1 - 0.4, y + 1, -11.3));
+    this.add(caixa(0.04, 1.4, 0.7, mat('#bfe3ff', { emissive: '#8fd0ff', emissiveIntensity: 0.9 }), ix1 - 0.82, y + 1.05, -11.3));
+    this.fisica.addStaticBox(ix1 - 0.4, y + 1, -11.3, 0.4, 1, 0.45);
+
+    // mesa de sinuca de borda laranja
+    const sinuca = this.assets.visual('sinuca_xe', () => {
+      const g = new THREE.Group();
+      g.add(caixa(2.3, 0.65, 1.2, mat('#3a2418', { rough: 0.6 }), 0, 0.33, 0));
+      g.add(caixa(2.6, 0.12, 1.5, mat('#e8590c', { rough: 0.45 }), 0, 0.76, 0));
+      g.add(caixa(2.36, 0.04, 1.26, mat('#2b9348', { rough: 0.95 }), 0, 0.83, 0));
+      return g;
+    });
+    sinuca.position.set(31.4, y, -11.4);
+    this.add(sinuca);
+    this.fisica.addStaticBox(31.4, y + 0.43, -11.4, 1.3, 0.43, 0.75);
+
+    // mesas de madeira com cadeiras dobráveis
+    const madeira = mat('#6b4a2e', { rough: 0.75 });
+    for (const [mx, mz] of [
+      [30.3, -15.3],
+      [33.4, -15.6],
+      [36.3, -14.2],
+    ]) {
+      this.add(caixa(0.85, 0.05, 0.85, madeira, mx, y + 0.75, mz));
+      this.add(caixa(0.08, 0.75, 0.08, madeira, mx, y + 0.375, mz));
+      this.add(caixa(0.5, 0.03, 0.5, madeira, mx, y + 0.02, mz));
+      this.fisica.addStaticBox(mx, y + 0.4, mz, 0.43, 0.4, 0.43);
+      for (const [dx, dz, rot] of [
+        [-0.7, 0, Math.PI / 2],
+        [0.7, 0, -Math.PI / 2],
+        [0, 0.7, Math.PI],
+      ]) {
+        const c = this.assets.visual('cadeira_dobravel', () => {
+          const g = new THREE.Group();
+          g.add(caixa(0.42, 0.04, 0.4, madeira, 0, 0.45, 0));
+          g.add(caixa(0.42, 0.35, 0.04, madeira, 0, 0.75, -0.2));
+          for (const sx of [-1, 1]) {
+            const pe = caixa(0.03, 0.9, 0.03, madeira, sx * 0.19, 0.45, 0);
+            pe.rotation.x = 0.35;
+            g.add(pe);
+            const pe2 = caixa(0.03, 0.5, 0.03, madeira, sx * 0.19, 0.25, 0.1);
+            pe2.rotation.x = -0.4;
+            g.add(pe2);
+          }
+          return g;
+        });
+        c.position.set(mx + dx, y, mz + dz);
+        c.rotation.y = rot + Math.PI;
+        this.add(c);
+      }
+    }
+    // pilar vermelho com plaquinha de "proibido fumar"
+    this.add(caixa(0.45, p.h, 0.45, mat('#c2410c', { rough: 0.6 }), 37.4, y + p.h / 2, -12.6));
+    this.fisica.addStaticBox(37.4, y + p.h / 2, -12.6, 0.23, p.h / 2, 0.23);
+    const placa = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: letreiro('🚭', 'Proibido fumar', { fundo: '#ffffff', cor: '#c92a2a', w: 256, h: 256 }) }));
+    placa.position.set(37.4, y + 1.8, -12.36);
+    this.add(placa);
+    // cartazes de shows (fictícios) na parede da esquerda
+    const cartazes: [string, string, string][] = [
+      ['FORRÓ DO FAROL', 'sexta • 22h', '#d9480f'],
+      ['ROCK NA PRAÇA', 'sábado • 21h', '#5f3dc4'],
+      ['SAMBA DO XÊ', 'domingo • 18h', '#2b8a3e'],
+      ['KARAOKÊ', 'quarta • 20h', '#c2255c'],
+    ];
+    cartazes.forEach(([t, sub, cor], i) => {
+      const c = new THREE.Mesh(new THREE.PlaneGeometry(0.7, 0.98), new THREE.MeshBasicMaterial({ map: cartazShow(t, sub, cor) }));
+      c.position.set(ix0 + 0.05, y + 1.9, -18 + i * 1.9);
+      c.rotation.y = Math.PI / 2;
+      this.add(c);
+    });
+
+    // luzes: azul e roxa no palco, e um pendente quente no salão
+    const lAzul = new THREE.PointLight('#5c7cfa', 22, 10, 1.4);
+    lAzul.position.set(31, y + 3.4, pz1 + 0.3);
+    this.add(lAzul);
+    const lRoxa = new THREE.PointLight('#da77f2', 18, 10, 1.4);
+    lRoxa.position.set(36, y + 3.4, pz1 + 0.3);
+    this.add(lRoxa);
+    const lSalao = new THREE.PointLight('#ffc078', 24, 11, 1.5);
+    lSalao.position.set(33.5, y + 3.3, -12.5);
+    this.add(lSalao);
+    for (const [lx, lz] of [
+      [31.4, -11.4],
+      [34.5, -14.5],
+    ]) {
+      const cupula = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.38, 0.3, 16, 1, true), mat('#222', { rough: 0.5 }));
+      (cupula.material as THREE.MeshStandardMaterial).side = THREE.DoubleSide;
+      cupula.position.set(lx, y + 3.2, lz);
+      this.add(cupula);
+      this.add(caixa(0.18, 0.08, 0.18, mat('#fff2c0', { emissive: '#ffd8a8', emissiveIntensity: 3.5 }), lx, y + 3.1, lz));
+      this.add(caixa(0.015, p.h - 3.3, 0.015, mat('#111'), lx, y + 3.3 + (p.h - 3.3) / 2, lz));
+    }
+  }
+
+  /** Prédios altos de apartamento (a cara da Farolândia), fora do bairro jogável. */
+  private torres(): void {
+    const lista: [number, number, number, number, number, string, string | null][] = [
+      [20, 44, 14, 11, 40, '#f1f3f5', '#2f9e44'],
+      [38, 42, 12, 11, 34, '#e9ecef', '#2b8a3e'],
+      [-4, 47, 12, 12, 28, '#dee2e6', '#1c7ed6'],
+      [-28, 44, 13, 11, 36, '#f8f9fa', '#495057'],
+      [24, -45, 14, 12, 44, '#f8f9fa', '#2f9e44'],
+      [44, -42, 12, 11, 31, '#d0ebff', '#1971c2'],
+      [-30, -46, 14, 12, 38, '#f1f3f5', null],
+      [64, 8, 12, 14, 38, '#e9ecef', '#2b8a3e'],
+      [-64, -6, 12, 14, 30, '#dee2e6', null],
+    ];
+    lista.forEach(([x, z, w, d, h, cor, faixa], i) => {
+      const t = torreApartamentos(w, d, h, cor, faixa, 101 + i * 37);
+      t.position.set(x, 0, z);
+      t.rotation.y = (this.r() - 0.5) * 0.2;
+      this.add(t);
+    });
   }
 
   private pontoDeOnibus(): void {
@@ -1008,6 +1305,7 @@ export class Bairro {
       f.s.scale.setScalar(0.4 + f.t * 1.6);
       (f.s.material as THREE.SpriteMaterial).opacity = 0.45 * (1 - f.t);
     }
+    if (this.facho) this.facho.rotation.y = t * 0.9;
     if (this.brasas) (this.brasas.material as THREE.MeshStandardMaterial).emissiveIntensity = 2.5 + Math.sin(t * 7) * 0.6 + Math.sin(t * 13) * 0.3;
   }
 }

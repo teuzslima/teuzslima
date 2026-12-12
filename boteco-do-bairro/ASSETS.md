@@ -48,7 +48,8 @@ São desenhados com instancing. Com `.glb`, cada cópia vira um objeto separado 
 | `sinuca_mesa` | mesa de sinuca com bolas na posição inicial | 2,60 × 0,90 × 1,50 | ≤ 5000 | no M4 as bolas viram objetos separados: deixe-as em nós próprios |
 | `tv_bar` | TV de tubo ou tela plana de parede | 1,90 × 1,10 × 0,10 | ≤ 1500 | pivô no **centro**; precisa de uma malha chamada **`tela`** (plano voltado para +Z), onde o vídeo é projetado no M4 |
 | `jukebox` | jukebox retrô com luzes | 0,90 × 1,80 × 0,60 | ≤ 3000 | |
-| `coreto` | coreto octogonal com 8 colunas e telhado vermelho | Ø 6,6 × 4,8 | ≤ 6000 | piso com 0,30 m de altura |
+| `farol` | farol de ferro treliçado com cone branco, galerias e lanterna | Ø 8,4 × 25,5 | ≤ 15000 | pivô no centro, no chão; o facho é desenhado à parte |
+| `pergola` | pérgola de ferro vermelha | 3,9 × 2,8 × 3,1 | ≤ 1000 | pivô no centro, no chão |
 | `banco_praca` | banco de praça de madeira e ferro | 1,80 × 0,95 × 0,50 | ≤ 1000 | encosto em −Z |
 | `arvore_cajueiro` | cajueiro com cajus amarelos e vermelhos | Ø ~4 × 4,5 | ≤ 3000 | tronco com Ø ≈ 0,5 m na base |
 | `barraca_churrasquinho` | barraca de espetinho com churrasqueira e lona listrada | 2,0 × 2,2 × 1,2 | ≤ 3000 | precisa de uma malha chamada **`brasa`** (o brilho dela pisca) |

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BAR_AREA_EXTERNA, CALCADA_FIM, CORETO, LIMITES, POSTES, PRACA, PREDIOS, PROPS, SPAWN_PADRAO, dentro, rng, sobrepoe } from '../layout';
+import { BAR_AREA_EXTERNA, CALCADA_FIM, FAROL, LIMITES, POSTES, PRACA, PREDIOS, PROPS, SPAWN_PADRAO, dentro, rng, sobrepoe } from '../layout';
 
 const faixaRuas = [
   { x0: LIMITES.x0, x1: LIMITES.x1, z0: -CALCADA_FIM, z1: CALCADA_FIM },
@@ -13,7 +13,7 @@ describe('layout do bairro', () => {
     expect(casas).toBeLessThanOrEqual(12);
   });
   it('tem bar, mercadinho, pensão e base da GCM', () => {
-    for (const t of ['bar', 'mercadinho', 'pensao', 'base_gcm']) expect(PREDIOS.some((p) => p.tipo === t)).toBe(true);
+    for (const t of ['bar', 'mercadinho', 'pensao', 'base_gcm', 'casa_show']) expect(PREDIOS.some((p) => p.tipo === t)).toBe(true);
   });
   it('ids são únicos', () => {
     expect(new Set(PREDIOS.map((p) => p.id)).size).toBe(PREDIOS.length);
@@ -33,7 +33,7 @@ describe('layout do bairro', () => {
       expect(sobrepoe(PRACA, p), p.id).toBe(false);
       expect(sobrepoe(BAR_AREA_EXTERNA, p), p.id).toBe(false);
     }
-    expect(dentro(PRACA, CORETO.x, CORETO.z)).toBe(true);
+    expect(dentro(PRACA, FAROL.x, FAROL.z, -FAROL.raioBase)).toBe(true);
   });
   it('spawn não nasce dentro de prédio', () => {
     for (const p of PREDIOS) expect(dentro(p, SPAWN_PADRAO.x, SPAWN_PADRAO.z, 0.5)).toBe(false);
@@ -47,7 +47,7 @@ describe('layout do bairro', () => {
   });
   it('props não nascem dentro de prédios e o layout é determinístico', () => {
     // Bar e mercadinho são ocos (dá para entrar); os outros prédios são maciços no M1.
-    const macicos = PREDIOS.filter((b) => b.tipo !== 'bar' && b.tipo !== 'mercadinho');
+    const macicos = PREDIOS.filter((b) => b.tipo !== 'bar' && b.tipo !== 'mercadinho' && b.tipo !== 'casa_show');
     for (const p of PROPS) for (const b of macicos) expect(dentro(b, p.x, p.z), `${p.tipo} em ${b.id}`).toBe(false);
     const a = rng(42);
     const b = rng(42);

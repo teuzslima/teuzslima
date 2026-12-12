@@ -51,3 +51,7 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 45 | 2026-12-12 | G é contextual: amigo apagado do lado > balcão > aviso | Uma tecla só para "interagir", sem decorar mais botões |
 | 46 | 2026-12-12 | Posição "teleportada" (respawn) é aceita depois de 0,5 s coerente no lugar novo | Antes, quem voltava ao spawn ficava com a posição congelada no servidor para sempre |
 | 47 | 2026-12-12 | Efeitos de bêbado sem nada gráfico: visão dupla, câmera balançando, andar torto, soluço, poça cômica que some, tela escura com "Zzz". Medidor sempre sugere parar, comer e beber água | Classificação 18+ com comédia leve, sem glorificar excesso |
+| 48 | 2026-12-12 | O bairro passa a se chamar **Farolândia** e o layout segue a de Aracaju: o farol no meio da praça e a casa de show em frente | Pedido do usuário. O nome do bairro é geográfico; os estabelecimentos continuam fictícios |
+| 49 | 2026-12-12 | A casa de show real virou **Xê Music Bar**, com logo próprio (estrela e letras), sem retrato de pessoa real nem marcas | Pedido do usuário (só trocar o nome) e a regra de placas fictícias |
+| 50 | 2026-12-12 | Coreto saiu; a praça ganhou farol, anéis coloridos, pérgola vermelha e bancos de concreto amarelos, como nas fotos | Fidelidade ao lugar sem copiar placas |
+| 51 | 2026-12-12 | Farol e prédios altos feitos em código; o facho são dois cones aditivos girando, sem luz real | Lê bem de longe e custa quase nada no desempenho |

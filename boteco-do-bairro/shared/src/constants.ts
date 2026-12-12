@@ -38,4 +38,4 @@ export function groups(membership: number, filter: number): number {
   return ((membership & 0xffff) << 16) | (filter & 0xffff);
 }
 
-export const BAIRRO_NOME = 'Bairro Santo Caju';
+export const BAIRRO_NOME = 'Farolândia';

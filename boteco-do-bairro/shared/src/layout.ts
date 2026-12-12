@@ -1,13 +1,13 @@
 /**
- * Layout do Bairro Santo Caju (dados puros).
+ * Layout do bairro (inspirado na Farolândia, Aracaju), em dados puros.
  * Eixos: X = leste, Z = sul (convenção do Three.js). Unidade: metro.
  *
  *            z=-30  ┌──────────────── muro ───────────────┐
- *                   │ casas  Mercadinho │ Bar  casa casa  │
+ *                   │ casas  Mercadinho │ Bar   Xê   casa │
  *            z=-7   ├─────── calçada ───┼──── calçada ────┤
  *            z= 0   │═════ Avenida ═════╬═════════════════│
  *            z= 7   ├─────── calçada ───┼──── calçada ────┤
- *                   │ casas    Pensão   │ Praça   Base GCM│
+ *                   │ casas    Pensão   │ Praça do Farol  │
  *            z=30   └─────────────────────────────────────┘
  *                 x=-50                x=0               x=50
  */
@@ -21,7 +21,7 @@ export interface Rect {
   z1: number;
 }
 
-export type TipoPredio = 'casa' | 'bar' | 'mercadinho' | 'pensao' | 'base_gcm';
+export type TipoPredio = 'casa' | 'bar' | 'mercadinho' | 'pensao' | 'base_gcm' | 'casa_show';
 
 export interface Predio extends Rect {
   id: string;
@@ -65,8 +65,9 @@ export const CALCADA_ALTURA = 0.15;
 export const PREDIOS: Predio[] = [
   // Quadra nordeste
   { id: 'bar', tipo: 'bar', nome: 'Bar do Sêo Zé', x0: 9, x1: 25, z0: -24, z1: -11, h: 4.2, frente: 'S', cor: '#e8b04a' },
-  { id: 'casa_01', tipo: 'casa', nome: 'Casa 01', x0: 28, x1: 36, z0: -17, z1: -8, h: 3.4, frente: 'S', cor: '#8fd3c7' },
-  { id: 'casa_02', tipo: 'casa', nome: 'Casa 02', x0: 38, x1: 46, z0: -17, z1: -8, h: 3.4, frente: 'S', cor: '#f29bb5' },
+  // Casa de show em frente ao farol (paredão rosa, ripado preto em cima)
+  { id: 'xe', tipo: 'casa_show', nome: 'Xê Music Bar', x0: 27.5, x1: 41, z0: -21, z1: -8, h: 4.6, frente: 'S', cor: '#d9727d' },
+  { id: 'casa_02', tipo: 'casa', nome: 'Casa 02', x0: 43, x1: 49, z0: -17, z1: -8, h: 3.4, frente: 'S', cor: '#f29bb5' },
   // Quadra noroeste
   { id: 'mercadinho', tipo: 'mercadinho', nome: 'Mercadinho Arretado', x0: -22, x1: -9, z0: -20, z1: -8, h: 4, frente: 'S', cor: '#f4e27a' },
   { id: 'casa_03', tipo: 'casa', nome: 'Casa 03', x0: -32, x1: -24, z0: -17, z1: -8, h: 3.4, frente: 'S', cor: '#a9c6f5' },
@@ -86,8 +87,11 @@ export const PREDIOS: Predio[] = [
 export const BAR_AREA_EXTERNA: Rect = { x0: 9, x1: 25, z0: -11, z1: -7 };
 
 export const PRACA: Rect = { x0: 9, x1: 37, z0: 9, z1: 28 };
-export const PRACA_NOME = 'Praça do Cajueiro';
-export const CORETO = { x: 23, z: 18.5, raio: 3.2 };
+export const PRACA_NOME = 'Praça do Farol';
+/** O farol da Farolândia, no meio da praça, de frente para o Xê Music Bar. */
+export const FAROL = { x: 31, z: 17.5, raioBase: 4.2, altura: 25.5 };
+/** Pérgola vermelha da praça. */
+export const PERGOLA = { x: 15.5, z: 21.5 };
 export const CHURRASQUINHO = { x: 12.5, z: 10.8 };
 export const PONTO_ONIBUS = { x: 30, z: 5.6 };
 
