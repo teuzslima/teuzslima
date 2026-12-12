@@ -1,18 +1,21 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
-import type { Server } from '@colyseus/core';
-import { MSG, SALA, TAM_RAGDOLL } from '@boteco/shared';
+import { matchMaker, type Server } from '@colyseus/core';
+import { CARTEIRA_INICIAL, LOJAS, MSG, SALA, TAM_RAGDOLL } from '@boteco/shared';
 import { iniciarServidor } from '../servidor';
+import { JsonRepo } from '../repo';
+import type { BairroRoom } from '../rooms/BairroRoom';
 
 const PORTA = 2601;
 let server: Server;
 const url = `ws://localhost:${PORTA}`;
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const entrar = (sala: string, nome: string): Promise<Room> => new Client(url).joinOrCreate(SALA.nome, { sala, nome });
+const entrar = (sala: string, nome: string, token?: string): Promise<Room> => new Client(url).joinOrCreate(SALA.nome, { sala, nome, token });
+const sala = (r: Room) => matchMaker.getLocalRoomById(r.roomId) as unknown as BairroRoom;
 const mov = (p: [number, number, number], extra: object = {}) => ({ p, yaw: 0, andar: 0, correr: 0, noAr: false, emote: 'nenhum', fumando: '', fumar: 0, tosse: 0, ...extra });
 
 beforeAll(async () => {
-  server = await iniciarServidor(PORTA, true);
+  server = await iniciarServidor(PORTA, true, new JsonRepo(null));
 });
 afterAll(async () => {
   await server.gracefullyShutdown(false);
@@ -117,6 +120,130 @@ describe('BairroRoom', () => {
     await espera(200);
     expect(tins).toHaveLength(1);
     expect(new Set(tins[0].ids)).toEqual(new Set([a.sessionId, b.sessionId]));
+    await Promise.all([a.leave(), b.leave()]);
+  });
+
+  it('compra no balcão, salva pelo token e recusa a mesma pessoa em duas abas', async () => {
+    const token = 'teste-token-ana-0123456789';
+    const a = await entrar('m3-1', 'Ana', token);
+    const perfis: { carteira: number; bolsa: { itens: Record<string, number> } }[] = [];
+    const resps: { ok: boolean; msg: string }[] = [];
+    a.onMessage(MSG.perfil, (m) => perfis.push(m));
+    a.onMessage(MSG.resp, (m) => resps.push(m));
+    a.onMessage(MSG.aviso, () => {});
+    // longe do balcão não vende
+    a.send(MSG.mov, mov([0, 0.15, 0]));
+    await espera(100);
+    a.send(MSG.comprar, { loja: 'bar', item: 'cerveja' });
+    await espera(150);
+    expect(resps.at(-1)?.ok).toBe(false);
+    // no balcão vende
+    a.send(MSG.mov, mov([LOJAS.bar.balcao.x, 0.15, LOJAS.bar.balcao.z]));
+    await espera(100);
+    // (o servidor ignora o "teleporte": volta ao ponto e anda até lá aos poucos)
+    sala(a).state.jogadores.get(a.sessionId)!.x = LOJAS.bar.balcao.x;
+    sala(a).state.jogadores.get(a.sessionId)!.z = LOJAS.bar.balcao.z;
+    a.send(MSG.comprar, { loja: 'bar', item: 'cerveja' });
+    await espera(150);
+    expect(perfis.at(-1)?.carteira).toBe(CARTEIRA_INICIAL - 900);
+    expect(perfis.at(-1)?.bolsa.itens.cerveja).toBe(1);
+    // outra aba com o mesmo token: recusada
+    await expect(entrar('m3-1b', 'Ana2', token)).rejects.toThrow();
+    await a.leave();
+    await espera(100);
+    const b = await entrar('m3-1', 'Ana', token);
+    const p2: { carteira: number; bolsa: { itens: Record<string, number> } }[] = [];
+    b.onMessage(MSG.perfil, (m) => p2.push(m));
+    b.onMessage(MSG.aviso, () => {});
+    await espera(150);
+    expect(p2[0]?.carteira).toBe(CARTEIRA_INICIAL - 900);
+    expect(p2[0]?.bolsa.itens.cerveja).toBe(1);
+    await b.leave();
+  });
+
+  it('bebe, apaga, é carregado e acorda com água na cara', async () => {
+    const a = await entrar('m3-2', 'Ana');
+    const b = await entrar('m3-2', 'Beto');
+    const efeitos: { tipo: string; id: string }[] = [];
+    for (const r of [a, b]) {
+      r.onMessage(MSG.aviso, () => {});
+      r.onMessage(MSG.perfil, () => {});
+      r.onMessage(MSG.resp, () => {});
+    }
+    b.onMessage(MSG.efeito, (m) => efeitos.push(m));
+    a.onMessage(MSG.efeito, () => {});
+    const room = sala(a);
+    // Ana bebe uma cerveja de verdade (consumo pela mensagem)
+    room.perfilDe(a.sessionId)!.bolsa.itens.cerveja = 1;
+    a.send(MSG.usar, { item: 'cerveja' });
+    await espera(150);
+    expect(room.perfilDe(a.sessionId)!.bolsa.itens.casco).toBe(1);
+    expect(room.perfilDe(a.sessionId)!.embriaguez.estomago).toBeGreaterThan(0);
+    // ...e depois exagera (atalho do teste): no próximo segundo apaga
+    room.perfilDe(a.sessionId)!.embriaguez.teor = 1.05;
+    await espera(1300);
+    const ja = room.state.jogadores.get(a.sessionId)!;
+    expect(ja.apagado).toBe(true);
+    expect(efeitos.some((e) => e.tipo === 'apagou' && e.id === a.sessionId)).toBe(true);
+    // Beto, perto, carrega
+    const jb = room.state.jogadores.get(b.sessionId)!;
+    jb.x = ja.x + 1;
+    jb.z = ja.z;
+    b.send(MSG.carregar, { alvo: a.sessionId });
+    await espera(150);
+    expect(ja.carregadoPor).toBe(b.sessionId);
+    expect(jb.carregando).toBe(a.sessionId);
+    // e joga água: Ana acorda e sai das costas
+    b.send(MSG.usar, { item: 'agua', alvo: a.sessionId });
+    await espera(200);
+    expect(ja.apagado).toBe(false);
+    expect(ja.carregadoPor).toBe('');
+    expect(jb.carregando).toBe('');
+    expect(room.perfilDe(a.sessionId)!.embriaguez.ressaca).toBe(1);
+    expect(efeitos.some((e) => e.tipo === 'agua')).toBe(true);
+    await Promise.all([a.leave(), b.leave()]);
+  });
+
+  it('conta da mesa rachada e pix entre amigos', async () => {
+    const a = await entrar('m3-3', 'Ana');
+    const b = await entrar('m3-3', 'Beto');
+    const avisos: string[] = [];
+    const resps: { ok: boolean; msg: string }[] = [];
+    for (const r of [a, b]) {
+      r.onMessage(MSG.perfil, () => {});
+      r.onMessage(MSG.efeito, () => {});
+    }
+    a.onMessage(MSG.aviso, (m) => avisos.push(m.texto));
+    b.onMessage(MSG.aviso, () => {});
+    a.onMessage(MSG.resp, () => {});
+    b.onMessage(MSG.resp, (m) => resps.push(m));
+    const room = sala(a);
+    for (const r of [a, b]) {
+      const j = room.state.jogadores.get(r.sessionId)!;
+      j.x = LOJAS.bar.balcao.x;
+      j.z = LOJAS.bar.balcao.z;
+    }
+    a.send(MSG.comprar, { loja: 'bar', item: 'cerveja', naConta: true });
+    a.send(MSG.comprar, { loja: 'bar', item: 'espetinho', naConta: true });
+    await espera(150);
+    expect(room.state.conta).toBeGreaterThan(0);
+    const total = room.state.conta;
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL);
+    b.send(MSG.rachar);
+    await espera(150);
+    expect(room.state.conta).toBe(0);
+    expect(room.perfilDe(a.sessionId)!.carteira + room.perfilDe(b.sessionId)!.carteira).toBe(2 * CARTEIRA_INICIAL - total);
+    expect(avisos.some((t) => t.includes('rachada entre 2'))).toBe(true);
+    // pix
+    const antes = room.perfilDe(b.sessionId)!.carteira;
+    a.send(MSG.pix, { nome: 'bet', centavos: 1250 });
+    await espera(150);
+    expect(room.perfilDe(b.sessionId)!.carteira).toBe(antes + 1250);
+    expect(resps.some((r) => r.msg.includes('pix'))).toBe(true);
+    // pix maior que o saldo: recusado
+    a.send(MSG.pix, { nome: 'Beto', centavos: 99999999 });
+    await espera(150);
+    expect(room.perfilDe(b.sessionId)!.carteira).toBe(antes + 1250);
     await Promise.all([a.leave(), b.leave()]);
   });
 });

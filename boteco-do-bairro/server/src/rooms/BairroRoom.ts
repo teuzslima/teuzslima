@@ -1,7 +1,28 @@
 import { Room, type Client } from '@colyseus/core';
 import {
+  LOJAS,
+  MESADA,
   MSG,
   PROPS,
+  avancar,
+  comecarEnrolar,
+  comprar,
+  consumir,
+  devolverCascos,
+  ehConsumivel,
+  formatarDinheiro,
+  fumarDaBolsa,
+  guardarEnrolado,
+  horaDoJogo,
+  ingerir,
+  levarAgua,
+  lojaPerto,
+  noBar,
+  rachar,
+  validarPix,
+  type ItemLoja,
+  type LojaId,
+  type Qualidade,
   SALA,
   SPAWN_PADRAO,
   TAM_RAGDOLL,
@@ -17,6 +38,10 @@ import {
   validarPoseProp,
 } from '@boteco/shared';
 import { EstadoBairro, Jogador, PropEstado } from './estado';
+import { tokenValido, type RegJogador, type Repo } from '../repo';
+
+/** Quem está jogando agora (em qualquer sala deste servidor): um perfil, uma aba. */
+const ativos = new Set<string>();
 
 /** Minutos de jogo por segundo real (mesmo ritmo do M1). */
 const RELOGIO_VELOCIDADE = 0.5;
@@ -25,6 +50,11 @@ interface Extra {
   ultimoMov: number;
   ultimoBrinde: number;
   ultimoChat: number;
+  /** Perfil salvo (carteira, bolsa, embriaguez). */
+  reg: RegJogador;
+  ultimoUso: number;
+  enrolando: boolean;
+  ultimoSalvo: number;
 }
 
 /**
@@ -35,6 +65,8 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
   maxClients = SALA.maxJogadores;
   state = new EstadoBairro();
   maxMessagesPerSecond = 80;
+  /** Banco: o servidor põe aqui antes de abrir salas. */
+  static repo: Repo;
   private extra = new Map<string, Extra>();
   /** Última vez que o dono mandou a pose de cada prop. */
   private posseVista = new Map<string, number>();
@@ -53,12 +85,52 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     this.onMessage(MSG.propSoltar, (c, m) => this.aoSoltarProp(c, m));
     this.onMessage(MSG.propQuebrar, (c, m) => this.aoQuebrarProp(c, m));
     this.onMessage(MSG.brinde, (c) => this.aoBrindar(c));
+    // M3
+    this.onMessage(MSG.comprar, (c, m) => this.aoComprar(c, m));
+    this.onMessage(MSG.usar, (c, m) => this.aoUsar(c, m));
+    this.onMessage(MSG.fumar, (c) => this.aoFumar(c));
+    this.onMessage(MSG.enrolarIni, (c) => this.aoEnrolarIni(c));
+    this.onMessage(MSG.enrolarFim, (c, m) => this.aoEnrolarFim(c, m));
+    this.onMessage(MSG.cascos, (c) => this.aoCascos(c));
+    this.onMessage(MSG.rachar, (c) => this.aoRachar(c));
+    this.onMessage(MSG.pix, (c, m) => this.aoPix(c, m));
+    this.onMessage(MSG.carregar, (c, m) => this.aoCarregar(c, m));
+    this.onMessage(MSG.extrato, (c) => this.aoExtrato(c));
+    this.clock.setInterval(() => this.passarTempo(1), 1000);
   }
 
-  onJoin(client: Client, opcoes: { nome?: string; aparencia?: unknown }): void {
+  /** Recusa a mesma pessoa em duas abas (a carteira é uma só). */
+  onAuth(_c: Client, opcoes: { token?: unknown }): boolean {
+    if (tokenValido(opcoes?.token) && this.regAtivo(opcoes.token)) throw new Error('Você já está no bairro em outra aba.');
+    return true;
+  }
+
+  private regAtivo(token: string): boolean {
+    const r = BairroRoom.repo.porToken(token);
+    return r !== null && ativos.has(r.id);
+  }
+
+  onJoin(client: Client, opcoes: { nome?: string; aparencia?: unknown; token?: unknown }): void {
     const j = new Jogador();
     j.nome = sanitizarNome(opcoes?.nome);
     j.aparencia = JSON.stringify(validarAparencia(opcoes?.aparencia) ?? aparenciaAleatoria());
+    // perfil salvo pelo token anônimo (sem token válido: perfil de visita, que não volta)
+    const repo = BairroRoom.repo;
+    const token = tokenValido(opcoes?.token) ? opcoes.token : `visita-${client.sessionId}-${Date.now()}`;
+    let reg = repo.porToken(token);
+    let mesada = false;
+    if (!reg) reg = repo.criar(token, j.nome, j.aparencia);
+    else if (new Date(reg.ultimoLogin).toDateString() !== new Date().toDateString()) {
+      reg.carteira += MESADA;
+      repo.transacao(null, reg.id, MESADA, 'mesada do dia');
+      mesada = true;
+    }
+    reg.nome = j.nome;
+    reg.aparencia = j.aparencia;
+    reg.ultimoLogin = Date.now();
+    repo.salvar(reg);
+    ativos.add(reg.id);
+    this.espelharEmbriaguez(j, reg);
     // nasce espalhado em volta do spawn para ninguém nascer dentro do outro
     const n = this.state.jogadores.size;
     const ang = n * 2.4;
@@ -67,12 +139,20 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     j.z = SPAWN_PADRAO.z + Math.sin(ang) * 0.9 * Math.min(n, 1);
     j.yaw = Math.PI;
     this.state.jogadores.set(client.sessionId, j);
-    this.extra.set(client.sessionId, { ultimoMov: Date.now(), ultimoBrinde: -1e9, ultimoChat: 0 });
+    this.extra.set(client.sessionId, { ultimoMov: Date.now(), ultimoBrinde: -1e9, ultimoChat: 0, reg, ultimoUso: 0, enrolando: false, ultimoSalvo: Date.now() });
     this.broadcast(MSG.aviso, { texto: `${j.nome} chegou no bairro` }, { except: client });
+    this.enviarPerfil(client);
+    if (mesada) this.responder(client, true, `Caiu a mesada do dia: ${formatarDinheiro(MESADA)}.`);
   }
 
   onLeave(client: Client): void {
     const j = this.state.jogadores.get(client.sessionId);
+    const ex = this.extra.get(client.sessionId);
+    if (ex) {
+      BairroRoom.repo.salvar(ex.reg);
+      ativos.delete(ex.reg.id);
+    }
+    if (j) this.soltarCarga(client.sessionId, j);
     this.state.jogadores.delete(client.sessionId);
     this.extra.delete(client.sessionId);
     // solta os props que ele estava simulando
@@ -106,6 +186,9 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     j.tosse = m.tosse;
     j.enrolar = m.enrolar ?? 0;
     j.seda = m.seda ?? 0;
+    // só mostra na mão o que tem na bolsa
+    j.mao = m.mao && (ex.reg.bolsa.itens[m.mao] ?? 0) > 0 ? m.mao : '';
+    j.beber = j.mao ? (m.beber ?? 0) : 0;
     j.caido = m.rag !== undefined;
     if (m.rag) {
       if (j.rag.length !== TAM_RAGDOLL) {
@@ -217,5 +300,263 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     }
     ex.ultimoBrinde = -1e9;
     this.broadcast(MSG.timtim, { ids: [c.sessionId, ...parceiros], p: [eu.x, eu.y + 1.2, eu.z] });
+  }
+
+  // ───────────────────────────── M3: economia ─────────────────────────────
+
+  private enviarPerfil(c: Client): void {
+    const ex = this.extra.get(c.sessionId);
+    if (ex) c.send(MSG.perfil, { carteira: ex.reg.carteira, bolsa: ex.reg.bolsa });
+  }
+
+  private responder(c: Client, ok: boolean, msg: string): void {
+    if (msg) c.send(MSG.resp, { ok, msg });
+  }
+
+  private salvar(ex: Extra): void {
+    BairroRoom.repo.salvar(ex.reg);
+    ex.ultimoSalvo = Date.now();
+  }
+
+  private sessao(c: Client): { j: Jogador; ex: Extra } | null {
+    const j = this.state.jogadores.get(c.sessionId);
+    const ex = this.extra.get(c.sessionId);
+    return j && ex ? { j, ex } : null;
+  }
+
+  private aoComprar(c: Client, bruto: unknown): void {
+    const s = this.sessao(c);
+    const m = bruto as { loja?: unknown; item?: unknown; naConta?: unknown };
+    if (!s || s.j.apagado || (m?.loja !== 'bar' && m?.loja !== 'mercadinho') || typeof m.item !== 'string') return;
+    const loja = m.loja as LojaId;
+    // precisa estar no balcão daquela loja
+    if (lojaPerto(s.j.x, s.j.z) !== loja) return this.responder(c, false, 'Chegue mais perto do balcão.');
+    const naConta = m.naConta === true && LOJAS[loja].conta;
+    const r = comprar(s.ex.reg, loja, m.item as ItemLoja, { diaDeJogo: horaDoJogo(this.state.relogio), naConta, contaAtual: this.state.conta });
+    if (r.ok) {
+      if (naConta) this.state.conta += r.preco;
+      else BairroRoom.repo.transacao(s.ex.reg.id, null, r.preco, `${LOJAS[loja].nome}: ${m.item}`);
+      this.salvar(s.ex);
+      this.enviarPerfil(c);
+    }
+    this.responder(c, r.ok, r.msg);
+  }
+
+  private aoUsar(c: Client, bruto: unknown): void {
+    const s = this.sessao(c);
+    const m = bruto as { item?: unknown; alvo?: unknown };
+    if (!s || s.j.apagado || s.j.carregadoPor || !ehConsumivel(m?.item)) return;
+    const agora = Date.now();
+    if (agora - s.ex.ultimoUso < 900) return; // um gole de cada vez
+    // água com alvo: joga na cara de alguém
+    if (m.item === 'agua' && typeof m.alvo === 'string' && m.alvo !== c.sessionId) {
+      const alvo = this.state.jogadores.get(m.alvo);
+      const exAlvo = this.extra.get(m.alvo);
+      if (!alvo || !exAlvo || Math.hypot(alvo.x - s.j.x, alvo.z - s.j.z) > SALA.alcanceAjuda) return this.responder(c, false, 'Longe demais.');
+      if (!consumir(s.ex.reg, 'agua').ok) return this.responder(c, false, 'Cadê a água?');
+      s.ex.ultimoUso = agora;
+      const acordou = levarAgua(exAlvo.reg.embriaguez);
+      if (acordou) this.aoAcordar(m.alvo, alvo);
+      this.espelharEmbriaguez(alvo, exAlvo.reg);
+      this.broadcast(MSG.efeito, { tipo: 'agua', id: m.alvo, de: c.sessionId });
+      this.salvar(s.ex);
+      this.enviarPerfil(c);
+      return this.responder(c, true, acordou ? `Acordou ${alvo.nome} na base do balde!` : `Refrescou ${alvo.nome}.`);
+    }
+    const r = consumir(s.ex.reg, m.item);
+    if (!r.ok) return this.responder(c, false, r.msg);
+    s.ex.ultimoUso = agora;
+    ingerir(s.ex.reg.embriaguez, m.item);
+    this.espelharEmbriaguez(s.j, s.ex.reg);
+    this.salvar(s.ex);
+    this.enviarPerfil(c);
+  }
+
+  private aoFumar(c: Client): void {
+    const s = this.sessao(c);
+    if (!s || s.j.apagado) return;
+    if (fumarDaBolsa(s.ex.reg)) {
+      this.salvar(s.ex);
+      this.enviarPerfil(c);
+    }
+  }
+
+  private aoEnrolarIni(c: Client): void {
+    const s = this.sessao(c);
+    if (!s || s.j.apagado || s.ex.enrolando) return;
+    if (comecarEnrolar(s.ex.reg)) {
+      s.ex.enrolando = true;
+      this.salvar(s.ex);
+      this.enviarPerfil(c);
+    }
+  }
+
+  private aoEnrolarFim(c: Client, bruto: unknown): void {
+    const s = this.sessao(c);
+    if (!s || !s.ex.enrolando) return;
+    s.ex.enrolando = false;
+    const q = (bruto as { q?: unknown })?.q;
+    if (q === 'perfeito' || q === 'ok' || q === 'torto') guardarEnrolado(s.ex.reg, q as Qualidade);
+    this.salvar(s.ex);
+    this.enviarPerfil(c);
+  }
+
+  private aoCascos(c: Client): void {
+    const s = this.sessao(c);
+    if (!s || !lojaPerto(s.j.x, s.j.z)) return;
+    const r = devolverCascos(s.ex.reg);
+    if (r.ok) {
+      BairroRoom.repo.transacao(null, s.ex.reg.id, r.valor, 'cascos devolvidos');
+      this.salvar(s.ex);
+      this.enviarPerfil(c);
+    }
+    this.responder(c, r.ok, r.ok ? `${r.msg} +${formatarDinheiro(r.valor)}` : r.msg);
+  }
+
+  private aoRachar(c: Client): void {
+    const s = this.sessao(c);
+    if (!s) return;
+    if (this.state.conta <= 0) return this.responder(c, false, 'A conta tá zerada.');
+    if (!noBar(s.j.x, s.j.z)) return this.responder(c, false, 'A conta se racha no bar.');
+    const ids: string[] = [];
+    this.state.jogadores.forEach((j, id) => {
+      if (noBar(j.x, j.z) && this.extra.has(id)) ids.push(id);
+    });
+    const total = this.state.conta;
+    const r = rachar(total, ids.map((id) => this.extra.get(id)!.reg.carteira));
+    ids.forEach((id, k) => {
+      const ex = this.extra.get(id)!;
+      if (r.pagos[k] <= 0) return;
+      ex.reg.carteira -= r.pagos[k];
+      BairroRoom.repo.transacao(ex.reg.id, null, r.pagos[k], 'Bar do Sêo Zé: conta da mesa');
+      this.salvar(ex);
+      const cl = this.clients.find((x) => x.sessionId === id);
+      if (cl) this.enviarPerfil(cl);
+    });
+    this.state.conta = r.resto;
+    const parte = formatarDinheiro(Math.ceil(total / ids.length));
+    const resto = r.resto > 0 ? ` Ficou pendurado ${formatarDinheiro(r.resto)}.` : '';
+    this.broadcast(MSG.aviso, { texto: `Conta de ${formatarDinheiro(total)} rachada entre ${ids.length}: ${parte} cada.${resto}` });
+  }
+
+  private aoPix(c: Client, bruto: unknown): void {
+    const s = this.sessao(c);
+    const m = bruto as { nome?: unknown; centavos?: unknown };
+    if (!s || typeof m?.nome !== 'string') return;
+    const nome = m.nome.trim().toLowerCase();
+    const candidatos: string[] = [];
+    this.state.jogadores.forEach((j, id) => {
+      if (id !== c.sessionId && j.nome.toLowerCase() === nome) candidatos.push(id);
+    });
+    if (candidatos.length === 0)
+      this.state.jogadores.forEach((j, id) => {
+        if (id !== c.sessionId && j.nome.toLowerCase().startsWith(nome)) candidatos.push(id);
+      });
+    if (candidatos.length !== 1) return this.responder(c, false, candidatos.length ? 'Tem mais de um com esse nome. Escreva o nome inteiro.' : 'Ninguém com esse nome na sala.');
+    const v = validarPix(m.centavos, s.ex.reg.carteira);
+    if (!v.ok) return this.responder(c, false, v.msg);
+    const valor = m.centavos as number;
+    const destId = candidatos[0];
+    const dest = this.extra.get(destId)!;
+    s.ex.reg.carteira -= valor;
+    dest.reg.carteira += valor;
+    BairroRoom.repo.transacao(s.ex.reg.id, dest.reg.id, valor, 'pix');
+    this.salvar(s.ex);
+    this.salvar(dest);
+    this.enviarPerfil(c);
+    const cl = this.clients.find((x) => x.sessionId === destId);
+    const nomeDest = this.state.jogadores.get(destId)!.nome;
+    this.responder(c, true, `Pix de ${formatarDinheiro(valor)} para ${nomeDest}.`);
+    if (cl) {
+      this.enviarPerfil(cl);
+      this.responder(cl, true, `${s.j.nome} te mandou um pix de ${formatarDinheiro(valor)}.`);
+    }
+  }
+
+  private aoExtrato(c: Client): void {
+    const s = this.sessao(c);
+    if (!s) return;
+    const id = s.ex.reg.id;
+    const linhas = BairroRoom.repo.extrato(id, 15).map((t) => ({ valor: t.para === id ? t.valor : -t.valor, motivo: t.motivo, em: t.criadoEm }));
+    c.send(MSG.extrato, { linhas });
+  }
+
+  // ───────────────────────────── M3: embriaguez ─────────────────────────────
+
+  private espelharEmbriaguez(j: Jogador, reg: RegJogador): void {
+    const e = reg.embriaguez;
+    j.teor = Math.round(e.teor * 1000) / 1000;
+    j.ressaca = Math.round(e.ressaca * 100) / 100;
+    j.apagado = e.apagado > 0;
+  }
+
+  private passarTempo(dt: number): void {
+    const agora = Date.now();
+    this.state.jogadores.forEach((j, id) => {
+      const ex = this.extra.get(id);
+      if (!ex) return;
+      for (const ev of avancar(ex.reg.embriaguez, dt)) {
+        if (ev === 'vomitou') this.broadcast(MSG.efeito, { tipo: 'vomito', id });
+        if (ev === 'apagou') {
+          this.soltarCarga(id, j);
+          this.broadcast(MSG.efeito, { tipo: 'apagou', id });
+        }
+        if (ev === 'acordou') this.aoAcordar(id, j);
+      }
+      this.espelharEmbriaguez(j, ex.reg);
+      if (agora - ex.ultimoSalvo > 15000) this.salvar(ex);
+    });
+  }
+
+  private aoAcordar(id: string, j: Jogador): void {
+    if (j.carregadoPor) {
+      const quem = this.state.jogadores.get(j.carregadoPor);
+      if (quem) quem.carregando = '';
+      j.carregadoPor = '';
+    }
+    this.broadcast(MSG.efeito, { tipo: 'acordou', id });
+  }
+
+  /** Larga quem está carregando e sai das costas de quem carrega. */
+  private soltarCarga(id: string, j: Jogador): void {
+    if (j.carregando) {
+      const alvo = this.state.jogadores.get(j.carregando);
+      if (alvo) alvo.carregadoPor = '';
+      j.carregando = '';
+    }
+    if (j.carregadoPor) {
+      const quem = this.state.jogadores.get(j.carregadoPor);
+      if (quem) quem.carregando = '';
+      j.carregadoPor = '';
+    }
+    void id;
+  }
+
+  /** { alvo: id } pega um amigo apagado nas costas; { alvo: '' } larga. */
+  private aoCarregar(c: Client, bruto: unknown): void {
+    const s = this.sessao(c);
+    const alvoId = (bruto as { alvo?: unknown })?.alvo;
+    if (!s || typeof alvoId !== 'string') return;
+    if (alvoId === '' || s.j.carregando) {
+      if (s.j.carregando) {
+        const alvo = this.state.jogadores.get(s.j.carregando);
+        if (alvo) alvo.carregadoPor = '';
+        s.j.carregando = '';
+      }
+      return;
+    }
+    const alvo = this.state.jogadores.get(alvoId);
+    if (!alvo || alvoId === c.sessionId || s.j.apagado || s.j.carregadoPor) return;
+    if (!alvo.apagado) return this.responder(c, false, 'Só dá pra carregar quem apagou.');
+    if (alvo.carregadoPor) return this.responder(c, false, 'Alguém já tá carregando.');
+    if (Math.hypot(alvo.x - s.j.x, alvo.z - s.j.z) > SALA.alcanceAjuda) return this.responder(c, false, 'Chegue mais perto.');
+    alvo.carregadoPor = c.sessionId;
+    s.j.carregando = alvoId;
+    this.responder(c, true, `Carregando ${alvo.nome} nas costas. G para largar.`);
+  }
+
+  /** Para os testes: quanto o jogador tem. */
+  perfilDe(sessionId: string): RegJogador | undefined {
+    return this.extra.get(sessionId)?.reg;
   }
 }

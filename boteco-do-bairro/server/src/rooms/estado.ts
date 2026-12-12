@@ -23,6 +23,14 @@ export const Jogador = schema(
     rag: t.array('float32'),
     /** Incrementa a cada movimento recebido (o cliente usa para montar o buffer de interpolação). */
     seq: t.uint32().default(0),
+    // M3: o que tem na mão, embriaguez (autoridade do servidor) e quem carrega quem
+    mao: t.string().default(''),
+    beber: t.float32().default(0),
+    teor: t.float32().default(0),
+    ressaca: t.float32().default(0),
+    apagado: t.boolean().default(false),
+    carregadoPor: t.string().default(''),
+    carregando: t.string().default(''),
   },
   'Jogador',
 );
@@ -54,6 +62,8 @@ export const EstadoBairro = schema(
     /** Minuto do dia (0–1440). */
     relogio: t.float32().default(19 * 60 + 40),
     sala: t.string().default(''),
+    /** Conta da mesa do bar (centavos), para rachar. */
+    conta: t.uint32().default(0),
   },
   'EstadoBairro',
 );
