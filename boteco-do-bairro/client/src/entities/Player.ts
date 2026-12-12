@@ -33,6 +33,9 @@ export class Player {
   /** Digitando no chat: fica parado, sem ações (mas sem pose de enrolar). */
   pausado = false;
   private enrolarPose = 0;
+  /** O que o minijogo de enrolar mostra nas mãos (o Game preenche a cada quadro). */
+  seda = 0;
+  sedaTabaco = 0;
   private body: RAPIER.RigidBody;
   private collider: RAPIER.Collider;
   private ctrl: RAPIER.KinematicCharacterController;
@@ -245,6 +248,8 @@ export class Player {
     this.enrolarPose = THREE.MathUtils.lerp(this.enrolarPose, this.ocupado ? 1 : 0, 1 - Math.exp(-dt * 8));
     if (this.ragdoll) {
       this.ragdoll.sincronizar(this.char.partes);
+      this.char.posicionarCigarro(0);
+      this.char.posicionarSeda(0);
       return;
     }
     const hv = Math.hypot(this.vel.x, this.vel.z);
@@ -267,6 +272,8 @@ export class Player {
     pr.enrolar = this.enrolarPose;
     this.char.comGarrafa = this.emote === 'brindar';
     this.char.aplicarPose(poseAnimada(pr, this.pose), dt);
+    this.char.posicionarCigarro(pr.fumar);
+    this.char.posicionarSeda(this.seda, this.sedaTabaco);
   }
 
   /** Entra em ragdoll com a velocidade e giro dados. */
@@ -337,6 +344,8 @@ export class Player {
       fumando: this.fumante.fumo?.tipo ?? '',
       fumar: r(this.fumante.fumar),
       tosse: r(this.fumante.tosse),
+      enrolar: r(this.enrolarPose),
+      seda: this.seda,
       rag: rag?.map(r),
     };
   }

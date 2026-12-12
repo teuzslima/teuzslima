@@ -20,6 +20,8 @@ interface Foto {
   fumando: string;
   fumar: number;
   tosse: number;
+  enrolar: number;
+  seda: number;
   rag: Pose | null;
 }
 
@@ -98,10 +100,9 @@ export class RemotePlayer {
     ponta.position.z = 0.08;
     ponta.name = 'ponta';
     this.cigarro.add(papel, ponta);
-    this.cigarro.position.set(0, -0.2, 0.04);
-    this.cigarro.scale.setScalar(1.6);
+    this.cigarro.scale.setScalar(2.1);
     this.cigarro.visible = false;
-    this.char.partes.bracoD.add(this.cigarro);
+    this.char.suporteCigarro.add(this.cigarro);
 
     this.receber(estado, performance.now());
     this.posicao.set(estado.x, estado.y, estado.z);
@@ -123,6 +124,8 @@ export class RemotePlayer {
       fumando: e.fumando,
       fumar: e.fumar,
       tosse: e.tosse,
+      enrolar: e.enrolar ?? 0,
+      seda: e.seda ?? 0,
       rag: e.caido ? ragParaPose(e.rag) : null,
     });
     if (this.fotos.length > MAX_BUFFER) this.fotos.shift();
@@ -168,6 +171,8 @@ export class RemotePlayer {
         this.char.partes[p].position.copy(this.poseRag[p].pos);
         this.char.partes[p].quaternion.copy(this.poseRag[p].quat);
       }
+      this.char.posicionarCigarro(0);
+      this.char.posicionarSeda(0);
       this.caido = true;
       this.caidoAntes = true;
       return;
@@ -196,7 +201,10 @@ export class RemotePlayer {
     pr.balanco = Math.sin(this.t * 1.3) * 0.035;
     pr.fumar = THREE.MathUtils.lerp(a.fumar, b.fumar, k);
     pr.tosse = THREE.MathUtils.lerp(a.tosse, b.tosse, k);
+    pr.enrolar = THREE.MathUtils.lerp(a.enrolar, b.enrolar, k);
     this.char.aplicarPose(poseAnimada(pr, this.pose), dt);
+    this.char.posicionarCigarro(pr.fumar);
+    this.char.posicionarSeda(f.seda);
     this.fumacaDoCigarro(dt, pr.fumar);
   }
 

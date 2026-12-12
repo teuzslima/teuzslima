@@ -66,8 +66,8 @@ export class Enrolar {
 
   /** Começa a enrolar; gasta 1 tabaco e 1 seda. Retorna uma mensagem se não deu. */
   iniciar(bolsa: Bolsa): string | null {
-    if (bolsa.tabaco <= 0) return 'Acabou o tabaco.';
-    if (bolsa.sedas <= 0) return 'Acabou a seda.';
+    if (bolsa.tabaco <= 0) return 'Acabou o tabaco. Tem no mercadinho (G no balcão).';
+    if (bolsa.sedas <= 0) return 'Acabou a seda. Tem no mercadinho (G no balcão).';
     gastarParaEnrolar(bolsa);
     this.bolsa = bolsa;
     this.ativo = true;
@@ -199,6 +199,17 @@ export class Enrolar {
   }
 
   /** Mãos ocupadas enrolando (o resultado ainda aparece, mas o boneco já está livre). */
+  /** O que aparece nas mãos: 0 nada, 1 seda aberta (com `nivelTabaco`), 2 já enrolado. */
+  get seda(): number {
+    if (!this.maosOcupadas) return 0;
+    return this.etapa === 'espalhar' ? 1 : 2;
+  }
+
+  /** Quanto tabaco já foi espalhado na seda (0..1). */
+  get nivelTabaco(): number {
+    return this.etapa === 'espalhar' ? Math.min(1, this.nivel) : 1;
+  }
+
   get maosOcupadas(): boolean {
     return this.ativo && this.etapa !== 'resultado';
   }

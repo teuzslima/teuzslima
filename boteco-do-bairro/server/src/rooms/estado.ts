@@ -17,6 +17,8 @@ export const Jogador = schema(
     fumando: t.string().default(''),
     fumar: t.float32().default(0),
     tosse: t.float32().default(0),
+    enrolar: t.float32().default(0),
+    seda: t.uint8().default(0),
     caido: t.boolean().default(false),
     rag: t.array('float32'),
     /** Incrementa a cada movimento recebido (o cliente usa para montar o buffer de interpolação). */

@@ -104,6 +104,8 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     j.fumando = m.fumando;
     j.fumar = m.fumar;
     j.tosse = m.tosse;
+    j.enrolar = m.enrolar ?? 0;
+    j.seda = m.seda ?? 0;
     j.caido = m.rag !== undefined;
     if (m.rag) {
       if (j.rag.length !== TAM_RAGDOLL) {

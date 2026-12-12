@@ -16,6 +16,8 @@ export interface JogadorRede {
   fumando: string;
   fumar: number;
   tosse: number;
+  enrolar: number;
+  seda: number;
   caido: boolean;
   rag: ArrayLike<number>;
   seq: number;

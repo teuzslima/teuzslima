@@ -55,6 +55,10 @@ export interface MsgMov {
   fumando: (typeof FUMANDO)[number];
   fumar: number;
   tosse: number;
+  /** Mãos no minijogo de enrolar (0..1, peso da pose). */
+  enrolar?: number;
+  /** O que está nas mãos enrolando: 0 nada, 1 seda aberta, 2 já virou tubo. */
+  seda?: number;
   /** Pose do ragdoll quando caído (TAM_RAGDOLL números) ou ausente quando em pé. */
   rag?: number[];
 }
@@ -90,6 +94,8 @@ export function validarMov(x: unknown): MsgMov | null {
     fumando,
     fumar: c01(m.fumar),
     tosse: c01(m.tosse),
+    enrolar: finito(m.enrolar) ? c01(m.enrolar) : 0,
+    seda: m.seda === 1 || m.seda === 2 ? m.seda : 0,
     rag,
   };
 }

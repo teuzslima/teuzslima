@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PHYSICS_STEP, PROPS, SALA, SPAWN_PADRAO, aparenciaAleatoria, sanitizarChat, sanitizarNome, validarAparencia, type Aparencia } from '@boteco/shared';
+import { CARTEIRA_INICIAL, PHYSICS_STEP, PROPS, SALA, SPAWN_PADRAO, aparenciaAleatoria, comprar, pertoDoBalcao, sanitizarChat, sanitizarNome, validarAparencia, type Aparencia } from '@boteco/shared';
 import { Renderer } from '../render/Renderer';
 import { Sky } from '../render/Sky';
 import { Physics } from '../physics/Physics';
@@ -11,6 +11,7 @@ import { RemotePlayer } from '../entities/RemotePlayer';
 import { ThirdPersonCamera } from '../gameplay/ThirdPersonCamera';
 import { Hud } from '../ui/Hud';
 import { Social } from '../ui/Social';
+import { Loja } from '../ui/Loja';
 import { Input } from './Input';
 import { Fumaca } from '../render/Fumaca';
 import { Enrolar } from '../gameplay/Enrolar';
@@ -53,6 +54,9 @@ export class Game {
   private assets = new AssetRegistry();
   private fumaca!: Fumaca;
   private enrolar!: Enrolar;
+  private loja!: Loja;
+  /** Dinheiro de mentirinha (B$). Ainda não é salvo: no M3 vai para o servidor. */
+  private carteira = CARTEIRA_INICIAL;
   private acumulador = 0;
   private tempo = 0;
   private relogio = 19 * 60 + 40;
@@ -86,6 +90,15 @@ export class Game {
     this.props.criarTodos(PROPS);
     this.fumaca = new Fumaca(scene);
     this.enrolar = new Enrolar(this.container);
+    this.loja = new Loja(this.container);
+    this.loja.aoComprar = (item) => {
+      const r = comprar(this.carteira, this.player.fumante.bolsa, item);
+      this.carteira = r.carteira;
+      this.loja.carteira(this.carteira);
+      tocar(r.ok ? 'acerto' : 'erro', 0.6);
+      return r;
+    };
+    this.loja.aoFechar = () => this.renderer.canvas.requestPointerLock?.();
     this.player = new Player(
       this.fisica,
       scene,
@@ -266,7 +279,7 @@ export class Game {
 
     const input = this.input;
     input.atualizar();
-    this.hud.emJogo = input.travado || input.usandoGamepad || this.social.digitando;
+    this.hud.emJogo = input.travado || input.usandoGamepad || this.social.digitando || this.loja.aberta;
     if (this.social.digitando) input.limparAcoes();
     if (input.consumir('ajuda')) this.hud.alternarAjuda();
     if (input.consumir('fps')) this.hud.alternarFps();
@@ -286,7 +299,20 @@ export class Game {
       if (!this.enrolar.maosOcupadas && this.player.ocupado) input.limparAcoes();
     }
     this.player.ocupado = this.enrolar.maosOcupadas;
-    this.player.pausado = this.social.digitando;
+    this.player.seda = this.enrolar.seda;
+    this.player.sedaTabaco = this.enrolar.nivelTabaco;
+    // Balcão do mercadinho
+    const pes = this.player.posicaoPes();
+    const perto = pertoDoBalcao(pes.x, pes.z) && !this.player.caido && !this.enrolar.ativo;
+    if (input.consumir('comprar')) {
+      if (this.loja.aberta) this.loja.fechar();
+      else if (perto) this.loja.abrir(this.carteira);
+      else this.hud.toast('Compra é no balcão do Mercadinho Arretado.');
+    }
+    if (this.loja.aberta && !perto) this.loja.fechar();
+    if (this.loja.aberta) input.limparAcoes();
+    this.loja.perto = perto;
+    this.player.pausado = this.social.digitando || this.loja.aberta;
 
     // Física em passo fixo
     this.acumulador += dt;
@@ -321,7 +347,7 @@ export class Game {
     let dica: string | null = null;
     if (this.player.podeLevantar) dica = input.usandoGamepad ? 'Aperte A para levantar' : 'Aperte ESPAÇO para levantar';
     this.hud.atualizar(dt, this.relogio, dica, input.usandoGamepad);
-    this.hud.bolsa(this.player.fumante.bolsa, this.player.fumante.fumo);
+    this.hud.bolsa(this.player.fumante.bolsa, this.player.fumante.fumo, this.carteira);
     this.renderer.render(this.tempo);
   }
 }
