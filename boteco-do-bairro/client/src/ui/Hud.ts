@@ -1,4 +1,4 @@
-import { AVISO_SAUDE, BAIRRO_NOME, formatClock, type Bolsa, type Fumando } from '@boteco/shared';
+import { AVISO_SAUDE, BAIRRO_NOME, MOEDA, formatClock, type Bolsa, type Fumando } from '@boteco/shared';
 
 const CONTROLES_TECLADO = [
   ['WASD', 'andar'],
@@ -12,6 +12,7 @@ const CONTROLES_TECLADO = [
   ['Enter', 'conversar'],
   ['C', 'acender / jogar fora o cigarro'],
   ['R', 'enrolar tabaco na seda'],
+  ['G', 'comprar (balcão do mercadinho)'],
   ['Mouse', 'câmera · roda = zoom'],
   ['H', 'mostrar/esconder ajuda'],
   ['Esc', 'soltar o mouse'],
@@ -26,6 +27,7 @@ const CONTROLES_PAD = [
   ['D-pad ← / →', 'sentar / deitar'],
   ['D-pad ↑', 'acender / jogar fora o cigarro'],
   ['D-pad ↓', 'enrolar tabaco na seda'],
+  ['Back / Select', 'comprar (balcão do mercadinho)'],
   ['Analógico dir.', 'câmera'],
 ];
 
@@ -116,11 +118,12 @@ export class Hud {
   }
 
   /** Painel da bolsa (cigarros, tabaco, seda, enrolados) e o que está fumando. */
-  bolsa(b: Bolsa, fumo: Fumando | null): void {
+  bolsa(b: Bolsa, fumo: Fumando | null, carteira: number): void {
     const perf = b.enrolados.filter((q) => q === 'perfeito').length;
     const estado = fumo ? `<div class="bolsa-fumando">🚬 fumando ${fumo.tipo === 'enrolado' ? `enrolado (${fumo.qualidade})` : 'cigarro'} · ${Math.max(0, Math.round(fumo.restante * 100))}%</div>` : '';
     const html = `${estado}
       <div class="bolsa-itens">
+        <span title="Carteira (dinheiro de mentirinha)" class="bolsa-carteira">${MOEDA} <b>${carteira}</b></span>
         <span title="Maço de cigarro">🚬 <b>${b.cigarros}</b></span>
         <span title="Tabaco (porções)">🍂 <b>${b.tabaco}</b></span>
         <span title="Seda">📜 <b>${b.sedas}</b></span>

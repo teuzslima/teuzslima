@@ -1,5 +1,5 @@
 /** Ações discretas (consumidas uma vez). */
-export type Acao = 'pular' | 'cair' | 'empurrar' | 'acenar' | 'dancar' | 'brindar' | 'sentar' | 'deitar' | 'ajuda' | 'fps' | 'fumar' | 'enrolar';
+export type Acao = 'pular' | 'cair' | 'empurrar' | 'acenar' | 'dancar' | 'brindar' | 'sentar' | 'deitar' | 'ajuda' | 'fps' | 'fumar' | 'enrolar' | 'comprar';
 
 const TECLAS: Record<string, Acao> = {
   Space: 'pular',
@@ -13,11 +13,12 @@ const TECLAS: Record<string, Acao> = {
   KeyH: 'ajuda',
   KeyC: 'fumar',
   KeyR: 'enrolar',
+  KeyG: 'comprar',
   F3: 'fps',
 };
 
 // Mapeamento padrão (Xbox/PlayStation): A=0, B=1, X=2, Y=3, LB=4, RB=5, LT=6, RT=7
-const BOTOES: Record<number, Acao> = { 0: 'pular', 1: 'cair', 2: 'empurrar', 3: 'dancar', 4: 'acenar', 5: 'brindar', 12: 'fumar', 13: 'enrolar', 14: 'sentar', 15: 'deitar' };
+const BOTOES: Record<number, Acao> = { 0: 'pular', 1: 'cair', 2: 'empurrar', 3: 'dancar', 4: 'acenar', 5: 'brindar', 8: 'comprar', 12: 'fumar', 13: 'enrolar', 14: 'sentar', 15: 'deitar' };
 
 export class Input {
   private teclas = new Set<string>();

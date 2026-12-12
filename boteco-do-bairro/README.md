@@ -48,6 +48,7 @@ npm run dev:server   # só o servidor
 | **Enter** | | conversar (o texto aparece num balão em cima da cabeça) |
 | **C** | D-pad ↑ | acender / jogar fora o cigarro |
 | **R** | D-pad ↓ | enrolar tabaco na seda (minijogo) |
+| **G** | Back / Select | comprar no balcão do mercadinho |
 | **mouse** · **roda** | analógico direito | girar a câmera · zoom |
 | **H** | | mostrar/esconder a ajuda |
 | **F3** | | contador de FPS |
@@ -76,6 +77,7 @@ Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse 
 - Física: andar com balanço, pular, **tropeçar correndo em objetos leves**, **cair de altura vira ragdoll**, se jogar no chão, levantar com transição suave, empurrar objetos
 - Objetos físicos: garrafas (quebram em cacos), cones, cadeiras, mesas, caixas de cerveja, lixeiras e uma **viatura virada**
 - **Fumo**: todo mundo nasce com um kit (maço, tabaco, seda e isqueiro). Acender, tragar, soltar a baforada e tossir, com fumaça subindo da ponta. **Minijogo de enrolar** em 3 etapas: espalhar o tabaco sem rasgar a seda, enrolar alternando os lados e fechar na hora certa. O enrolado sai **perfeito**, **ok** ou **torto**: o perfeito dura mais, e o torto faz tossir mais. Fumando, o fôlego para correr cai. O aviso de saúde fica no painel
+- **Balcão do mercadinho**: chegue perto da caixa registradora do Mercadinho Arretado e aperte **G** para comprar maço, tabaco, seda e isqueiro com **B$**, um dinheiro de mentirinha (sem compra real nem saque). Todo mundo começa com B$ 60. O aviso de saúde aparece na loja. A carteira ainda não é salva: no M3 ela passa a ser guardada no servidor, e chegam jeitos de ganhar dinheiro.
 - Pós-processamento: bloom, vinheta e granulado leve
 
 ## Estrutura

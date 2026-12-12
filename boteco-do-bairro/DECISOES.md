@@ -36,3 +36,6 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 30 | 2026-12-11 | Props por posse: quem acorda o prop pede a posse, simula e transmite a 15 Hz; os outros deixam o prop cinemático seguindo a pose. A cópia remota do jogador não empurra props (só colide com jogadores) | Evita duas físicas brigando pelo mesmo objeto |
 | 31 | 2026-12-11 | Sem servidor, o jogo segue sozinho (offline) | `npm run dev:client` continua útil e uma queda de conexão não trava ninguém |
 | 32 | 2026-12-11 | Sentar e deitar são no chão por enquanto; sentar na cadeira fica para o M3/M4 junto com as interações do bar | Precisa de sistema de "encaixe" em móveis |
+| 33 | 2026-12-12 | O cigarro fica num suporte próprio, que vai da mão para o canto da boca no trago | Preso só na mão, ele afundava dentro da cabeça grande do boneco e sumia |
+| 34 | 2026-12-12 | Seda e tubinho visíveis nas mãos durante o minijogo de enrolar; pose e seda vão pela rede | Antes só aparecia o cartão do minijogo, e os amigos não viam nada |
+| 35 | 2026-12-12 | Balcão de compra no mercadinho já agora (só fumo), com B$ de mentirinha e carteira só na memória | Sem loja, quem acabava o cigarro ficava travado; o resto da economia (salvar, ganhar dinheiro, bebidas) é o M3 |

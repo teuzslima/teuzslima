@@ -168,3 +168,34 @@ body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; user-select: 
   .hud-ajuda div { line-height: 1.35; }
   .chat { top: 80px; }
 }
+
+/* ── balcão do mercadinho ── */
+.loja-dica {
+  position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%);
+  background: rgba(24, 14, 44, .85); border: 3px solid #ffcf4a; border-radius: 999px;
+  padding: 6px 18px; font-weight: 800; font-size: 18px; box-shadow: 0 5px 0 rgba(0,0,0,.35);
+}
+.loja { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 6, 20, .35); pointer-events: auto; }
+.loja-cartao {
+  width: min(460px, 92vw); padding: 16px 18px 12px; background: #1f1438; color: #fff;
+  border: 4px solid #ffcf4a; border-radius: 22px; box-shadow: 0 8px 0 rgba(0,0,0,.4);
+}
+.loja-topo { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
+.loja-topo h2 { margin: 0; font-size: 24px; color: #ffcf4a; }
+.loja-carteira { font-weight: 800; font-size: 20px; color: #8ce99a; }
+.loja-itens { display: grid; gap: 8px; }
+.loja-itens button {
+  display: grid; grid-template-columns: auto auto 1fr auto; align-items: center; gap: 10px; text-align: left;
+  font: inherit; color: inherit; background: #2d2050; border: 2px solid #4a3878; border-radius: 14px; padding: 8px 12px; cursor: pointer;
+}
+.loja-itens button:hover { border-color: #ffcf4a; background: #382866; }
+.loja-ico { font-size: 22px; }
+.loja-nome { font-weight: 700; display: flex; flex-direction: column; }
+.loja-nome small { font-weight: 400; opacity: .7; font-size: 12px; }
+.loja-itens b { color: #ffcf4a; }
+.loja-msg { min-height: 22px; margin: 10px 2px 4px; font-weight: 700; color: #8ce99a; }
+.loja-msg.erro { color: #ff8787; }
+.loja-aviso { font-size: 12px; opacity: .7; }
+.loja-rodape { display: block; margin-top: 4px; opacity: .55; font-size: 11px; }
+.loja-camada { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+.bolsa-carteira b { color: #8ce99a !important; }
