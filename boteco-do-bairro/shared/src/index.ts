@@ -10,3 +10,6 @@ export * from './embriaguez';
 export * from './sinuca';
 export * from './tv';
 export * from './jukebox';
+export * from './jogos/truco';
+export * from './jogos/domino';
+export * from './jogos/damas';
