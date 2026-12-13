@@ -45,8 +45,8 @@ São desenhados com instancing. Com `.glb`, cada cópia vira um objeto separado 
 | `base_gcm` | base da Guarda Municipal (fictícia) | 10 × 3,8 × 11 | ≤ 5000 | mesmo pivô das casas |
 | `bar_balcao` | balcão de madeira com tampo e friso iluminado | 9,2 × 1,13 × 0,85 | ≤ 3000 | pivô no centro da base; frente (lado dos clientes) em +Z |
 | `banquinho` | banquinho alto de bar, assento vermelho, haste cromada | 0,42 × 0,80 × 0,42 | ≤ 500 | |
-| `sinuca_mesa` | mesa de sinuca com bolas na posição inicial | 2,60 × 0,90 × 1,50 | ≤ 5000 | no M4 as bolas viram objetos separados: deixe-as em nós próprios |
-| `tv_bar` | TV de tubo ou tela plana de parede | 1,90 × 1,10 × 0,10 | ≤ 1500 | pivô no **centro**; precisa de uma malha chamada **`tela`** (plano voltado para +Z), onde o vídeo é projetado no M4 |
+| `sinuca_mesa` | mesa de sinuca (só a mesa) | 2,60 × 0,90 × 1,50 | ≤ 5000 | **sem bolas**: desde o M4 as bolas, o taco e a mira são objetos à parte. Pano a 0,85 m do chão, área de jogo 2,24 × 1,12 |
+| `tv_bar` | TV de tubo ou tela plana de parede | 1,90 × 1,10 × 0,10 | ≤ 1500 | pivô no **centro**; precisa de uma malha chamada **`tela`** (plano voltado para +Z), onde os canais da TV são desenhados (canvas ou vídeo) |
 | `jukebox` | jukebox retrô com luzes | 0,90 × 1,80 × 0,60 | ≤ 3000 | |
 | `farol` | farol de ferro treliçado com cone branco, galerias e lanterna | Ø 8,4 × 25,5 | ≤ 15000 | pivô no centro, no chão; o facho é desenhado à parte |
 | `bomba_combustivel` | bomba de combustível com dois bicos e visor | 0,9 × 1,9 × 0,55 | ≤ 1500 | pivô no centro, no chão; frente (visor) em +Z |

@@ -59,3 +59,15 @@ Registro de escolhas feitas quando algo era ambíguo. A opção mais simples ven
 | 53 | 2026-12-12 | O posto real virou **Posto Pelox**, com logo e cores próprios (sem marca real). Preços do totem são decorativos | Pedido do usuário e a regra de placas fictícias |
 | 54 | 2026-12-12 | O posto ocupa o lugar de duas casas (casa_06 e casa_07); o teste agora pede de 6 a 12 casas | O posto precisa de uma esquina de verdade |
 | 55 | 2026-12-12 | A conveniência vende de tudo menos combustível; o carro e as bombas são cenário | Dirigir não está no escopo; o posto é ponto de encontro e loja |
+| 56 | 2026-12-13 | Sinuca com física 2D própria (passo fixo de 1/240 s, só +, ×, ÷ e √), simulada no servidor. A trajetória vai em quadros de 20 Hz, em milímetros inteiros (~10 KB por tacada) | Todo mundo vê a mesma tacada; o cliente só anima. Rapier seria pesado e não determinístico entre máquinas |
+| 57 | 2026-12-13 | Bola 8 simplificada: sem "cantar" caçapa e sem regra de tabela; a 8 na abertura volta para o pé | Regras que a turma entende sem manual |
+| 58 | 2026-12-13 | Aposta só com B$ (dinheiro do jogo): 0, 5, 10, 20 ou 50. O dinheiro sai das duas carteiras ao aceitar, e o pote vai para quem ganha. Desistir ou sair da sala entrega a partida | Ninguém foge com o pote, e não existe valor real envolvido |
+| 59 | 2026-12-13 | Vez esquecida por 2 min passa para o outro com bola na mão; desafio sem resposta some em 2 min | A mesa não fica presa por quem foi ao banheiro |
+| 60 | 2026-12-13 | Força da tacada pelo tempo real segurando o botão (1,3 s até o máximo), não pelo número de quadros | Justo em PC lento |
+| 61 | 2026-12-13 | TV: a grade de cada canal roda "desde sempre" sobre o relógio do servidor; o servidor guarda só o canal. O cliente acerta o relógio com um ping (`hora`), usando a medida de menor ida-e-volta | Sincronia sem tráfego contínuo, e quem entra depois cai no mesmo trecho |
+| 62 | 2026-12-13 | Programas da TV desenhados em canvas (sem vídeos de terceiros). A mídia aceita `url` para um vídeo próprio | Sem conteúdo com direito autoral no repositório |
+| 63 | 2026-12-13 | Jukebox por síntese (Web Audio) com músicas compostas pela semente; o som é espacial (PannerNode na jukebox) | Sem arquivos de música e sem direito autoral; a mesma música é igual para todos |
+| 64 | 2026-12-13 | Jukebox: pedir B$ 1, furar B$ 5, máx. 2 pedidos por pessoa e 10 na fila; voto liga e desliga e não vale no próprio pedido. O primeiro pedido tira a rádio na hora | Ninguém monopoliza a jukebox, e pedir tem efeito imediato |
+| 65 | 2026-12-13 | O controle da TV funciona de qualquer lugar dentro do bar; a jukebox, só perto dela | Mexer na TV é coisa de bar cheio; a jukebox tem tela |
+| 66 | 2026-12-13 | Na mira da sinuca, o próprio boneco some para quem mira (os outros continuam vendo) | A câmera baixa atrás da branca ficava atrás da cabeça |
+| 67 | 2026-12-13 | Compras no Xê e na conveniência Pelox estavam sendo recusadas pelo servidor (ele só aceitava bar e mercadinho). Agora aceita qualquer loja de `LOJAS` | Bug do M3 achado no M4 |

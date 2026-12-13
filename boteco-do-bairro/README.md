@@ -52,7 +52,7 @@ npm run dev:server   # só o servidor
 | **Enter** | | conversar (o texto aparece num balão em cima da cabeça) |
 | **C** | D-pad ↑ | acender / jogar fora o cigarro |
 | **R** | D-pad ↓ | enrolar tabaco na seda (minijogo) |
-| **G** | Back / Select | comprar no balcão (Mercadinho ou bar do Sêo Zé) · carregar amigo apagado nas costas · largar |
+| **G** | Back / Select | balcões · sinuca · jukebox · controle da TV · carregar amigo apagado nas costas · largar |
 | **Q** | Start | trocar o que está na mão (bebida, comida, água) |
 | **V** | R3 | beber/comer o que está na mão · com **água**, jogar na cara de quem apagou |
 | **mouse** · **roda** | analógico direito | girar a câmera · zoom |
@@ -61,6 +61,10 @@ npm run dev:server   # só o servidor
 | **Esc** | | soltar o mouse |
 
 Na loja: **1–8** compram, **P** liga "pendurar na conta da mesa" (só no bar), **X** racha a conta entre quem está no bar, **V** devolve os cascos e **G/Esc** fecha.
+
+Na **sinuca**, aperte **G** quando for sua vez para entrar na mira: o **mouse** (ou **A/D**, ou o analógico direito) gira o taco, **Shift** deixa a mira fina, **segure Espaço** (A no gamepad) para dar força e **solte** para bater. Com **bola na mão**, **W/A/S/D** mexem a branca antes da tacada. **G** sai da mira.
+
+Na **jukebox** e na **TV**, as teclas **1–0** escolhem a música ou o canal; votar e furar a fila é pelo mouse.
 
 Comandos no chat: `/pix Nome 12,50` (manda B$ para alguém da sala), `/extrato` (últimas movimentações) e `/carteira`.
 
@@ -74,6 +78,20 @@ Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse 
 - **Prédios altos** de apartamento em volta do bairro, com janelas acesas
 - **Bar do Sêo Zé com cara de boteco brasileiro**: azulejo português nas paredes, bandeira do Brasil e flâmulas de time (fictícios), bandeirinhas de São João no teto e no toldo, ventiladores de teto girando, cardápio no quadro de giz, estufa de salgados, filtro de barro, garrafa de caninha com ervas, caixas de cerveja empilhadas e as plaquinhas "FIADO SÓ AMANHÃ", "PAGOU, BEBEU" e "PROIBIDO falar de política e de time". Na calçada, um cavalete de giz anuncia o forró
 - **Posto Pelox** (fictício) na esquina oeste: cobertura branca com faixa amarela e vermelha, duas ilhas de bombas, totem de preços, calibrador, um carro popular abastecendo e a **Conveniência Pelox 24h**. No caixa da conveniência dá para comprar água, refri, latinha, salgadinho, amendoim, cigarro e isqueiro (G). É proibido fumar perto das bombas
+
+## O que tem no M4 (sinuca, TV e jukebox)
+
+- **Sinuca de verdade** nas duas mesas (Bar do Sêo Zé e Xê). A física é 2D e **roda no servidor**: tabelas, caçapas, choque entre bolas e atrito do pano. A trajetória chega pronta, e todo mundo vê a mesma tacada, com som de taco, bola, tabela e caçapa
+- **Bola 8 simplificada**: quem encaçapa primeiro fica com as lisas ou com as listradas. Para ganhar, limpe o seu grupo e mate a 8. É falta derrubar a branca, não tocar em nada ou bater primeiro na bola do outro, e quem sofre a falta joga com **bola na mão**. Derrubar a 8 antes da hora perde a partida
+- **Desafio com aposta opcional**: amistoso, B$ 5, 10, 20 ou 50, só com o dinheiro de mentirinha do jogo. Na hora de aceitar, os dois pagam a aposta, e quem ganha leva o pote. Quem desiste ou sai da sala entrega a partida. Sem servidor, dá para **treinar sozinho** com a mesma física
+- Mira com linha tracejada, bola fantasma e a direção que a bola acertada vai tomar. O placar fica no topo da tela para quem está perto da mesa
+- **TV do bar com 4 canais** (Canal 7 Esporte, TV Farol, Farol Music e Jornal da Farolândia). A grade vem de `shared/src/canais.json`. O servidor guarda só o canal, e cada cliente calcula o trecho pelo relógio do servidor, então todo mundo vê a mesma cena
+  - **Futebol ao vivo** com times e placar fictícios, gerados pela semente do jogo: os gols saem na mesma hora para todos, com vinheta de "GOOOL" e barulho de torcida
+  - Novela "Amor de Caju", clipes, jornal com letreiro correndo, comerciais de marcas inventadas e previsão do tempo
+  - Uma mídia pode ter `url` com um vídeo seu (ex.: `/assets/tv/meu-video.mp4`). O vídeo se ajusta ao relógio quando sai mais de 0,5 s do lugar
+- **Jukebox do Sêo Zé** com 10 músicas e artistas inventados (forró, xote, brega, arrocha, axé, samba e piseiro), tocadas por **síntese no navegador**, sem arquivo de áudio. O som sai da jukebox: abaixa com a distância e muda de lado conforme a câmera
+  - Pedir uma música custa B$ 1. A mais votada toca primeiro, e **furar a fila** custa B$ 5. Cada pessoa tem no máximo 2 pedidos na fila
+  - Com a fila vazia, toca a "rádio do bar", que todo mundo ouve no mesmo ponto
 
 ## O que tem no M3 (noite de bar)
 

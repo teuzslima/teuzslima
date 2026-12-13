@@ -240,7 +240,7 @@ Cada marco termina com: `npm run dev` funcionando, testes passando, README atual
 - [x] **M1**: bairro jogável sozinho (ver README)
 - [x] M2: multiplayer
 - [x] M3: economia, mercadinho, bebidas e embriaguez
-- [ ] M4: sinuca, TV e jukebox
+- [x] M4: sinuca, TV e jukebox
 - [ ] M5: empregos
 - [ ] M6: casas, spawn, persistência e customização
 - [ ] M7: polimento e eventos
