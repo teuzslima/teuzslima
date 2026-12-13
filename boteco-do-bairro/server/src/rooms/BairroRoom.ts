@@ -39,6 +39,7 @@ import {
   validarPoseProp,
 } from '@boteco/shared';
 import { EstadoBairro, Jogador, PropEstado } from './estado';
+import { Diversao } from './Diversao';
 import { tokenValido, type RegJogador, type Repo } from '../repo';
 
 /** Quem está jogando agora (em qualquer sala deste servidor): um perfil, uma aba. */
@@ -73,6 +74,8 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
   private extra = new Map<string, Extra>();
   /** Última vez que o dono mandou a pose de cada prop. */
   private posseVista = new Map<string, number>();
+  /** M4: sinuca, TV e jukebox. */
+  diversao!: Diversao;
 
   onCreate(opcoes: { sala?: string }): void {
     this.state.sala = normalizarSala(opcoes?.sala) ?? 'praca';
@@ -101,6 +104,31 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     this.onMessage(MSG.extrato, (c) => this.aoExtrato(c));
     this.onMessage(MSG.perfil, (c) => this.enviarPerfil(c));
     this.clock.setInterval(() => this.passarTempo(1), 1000);
+    // M4
+    this.diversao = new Diversao({
+      state: this.state,
+      reg: (id) => this.extra.get(id)?.reg,
+      responder: (id, ok, msg) => {
+        const cl = this.clients.find((x) => x.sessionId === id);
+        if (cl) this.responder(cl, ok, msg);
+      },
+      carteiraMudou: (id) => {
+        const ex = this.extra.get(id);
+        if (ex) this.salvar(ex);
+        const cl = this.clients.find((x) => x.sessionId === id);
+        if (cl) this.enviarPerfil(cl);
+      },
+      transacao: (de, para, valor, motivo) => BairroRoom.repo.transacao(de, para, valor, motivo),
+      broadcast: (tipo, msg) => this.broadcast(tipo, msg),
+      aviso: (texto) => this.broadcast(MSG.aviso, { texto }),
+      depois: (ms, fn) => void this.clock.setTimeout(fn, ms),
+      agora: () => Date.now(),
+    });
+    this.onMessage(MSG.sinuca, (c, m) => this.diversao.aoSinuca(c.sessionId, m));
+    this.onMessage(MSG.tv, (c, m) => this.diversao.aoTv(c.sessionId, m));
+    this.onMessage(MSG.juke, (c, m) => this.diversao.aoJuke(c.sessionId, m));
+    this.onMessage(MSG.hora, (c, m) => c.send(MSG.hora, { c: (m as { c?: unknown })?.c, s: Date.now() }));
+    this.clock.setInterval(() => this.diversao.tique(), 1000);
   }
 
   /** Recusa a mesma pessoa em duas abas (a carteira é uma só). */
@@ -157,6 +185,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
       ativos.delete(ex.reg.id);
     }
     if (j) this.soltarCarga(client.sessionId, j);
+    this.diversao.saiu(client.sessionId);
     this.state.jogadores.delete(client.sessionId);
     this.extra.delete(client.sessionId);
     // solta os props que ele estava simulando
@@ -345,7 +374,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
   private aoComprar(c: Client, bruto: unknown): void {
     const s = this.sessao(c);
     const m = bruto as { loja?: unknown; item?: unknown; naConta?: unknown };
-    if (!s || s.j.apagado || (m?.loja !== 'bar' && m?.loja !== 'mercadinho') || typeof m.item !== 'string') return;
+    if (!s || s.j.apagado || typeof m?.loja !== 'string' || !Object.hasOwn(LOJAS, m.loja) || typeof m.item !== 'string') return;
     const loja = m.loja as LojaId;
     // precisa estar no balcão daquela loja
     if (lojaPerto(s.j.x, s.j.z) !== loja) return this.responder(c, false, 'Chegue mais perto do balcão.');

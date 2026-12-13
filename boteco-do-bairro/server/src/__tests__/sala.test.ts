@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
 import { matchMaker, type Server } from '@colyseus/core';
-import { CARTEIRA_INICIAL, LOJAS, MSG, SALA, TAM_RAGDOLL } from '@boteco/shared';
+import { CARTEIRA_INICIAL, JUKEBOX, LOJAS, MESAS_SINUCA, MSG, MUSICAS, SALA, TAM_RAGDOLL, type Partida } from '@boteco/shared';
 import { iniciarServidor } from '../servidor';
 import { JsonRepo } from '../repo';
 import type { BairroRoom } from '../rooms/BairroRoom';
@@ -251,6 +251,114 @@ describe('BairroRoom', () => {
     a.send(MSG.pix, { nome: 'Beto', centavos: 99999999 });
     await espera(150);
     expect(room.perfilDe(b.sessionId)!.carteira).toBe(antes + 1250);
+    await Promise.all([a.leave(), b.leave()]);
+  });
+
+  it('compra também na conveniência do posto e no Xê', async () => {
+    const a = await entrar('caju-lojas', 'Ana', 'token-lojas-aaaaaaaa');
+    await espera(100);
+    const room = sala(a);
+    const j = room.state.jogadores.get(a.sessionId)!;
+    j.x = LOJAS.pelox.balcao.x;
+    j.z = LOJAS.pelox.balcao.z;
+    const aguas = room.perfilDe(a.sessionId)!.bolsa.itens.agua ?? 0;
+    a.send(MSG.comprar, { loja: 'pelox', item: 'agua' });
+    await espera(150);
+    expect(room.perfilDe(a.sessionId)!.bolsa.itens.agua).toBe(aguas + 1);
+    j.x = LOJAS.xe.balcao.x;
+    j.z = LOJAS.xe.balcao.z;
+    a.send(MSG.comprar, { loja: 'xe', item: LOJAS.xe.itens[0].id });
+    await espera(150);
+    expect(room.perfilDe(a.sessionId)!.carteira).toBeLessThan(CARTEIRA_INICIAL - 300);
+    await a.leave();
+  });
+
+  it('sinuca: desafio com aposta, tacadas na vez certa e o pote vai para quem ganha', async () => {
+    const a = await entrar('caju-sinuca', 'Ana', 'token-sinuca-aaaaaaaa');
+    const b = await entrar('caju-sinuca', 'Beto', 'token-sinuca-bbbbbbbb');
+    const tacadas: { mesa: string; quadros: number[][] }[] = [];
+    b.onMessage(MSG.tacada, (m) => tacadas.push(m));
+    b.onMessage(MSG.aviso, () => {});
+    a.onMessage(MSG.aviso, () => {});
+    await espera(100);
+    const room = sala(a);
+    const m = MESAS_SINUCA.bar;
+    for (const r of [a, b]) {
+      const j = room.state.jogadores.get(r.sessionId)!;
+      j.x = m.x;
+      j.z = m.z - 1.2;
+    }
+    a.send(MSG.sinuca, { acao: 'desafiar', mesa: 'bar', aposta: 2000 });
+    await espera(120);
+    expect(room.state.mesas.get('bar')!.estado).toBe('desafio');
+    b.send(MSG.sinuca, { acao: 'aceitar', mesa: 'bar' });
+    await espera(150);
+    const mesa = room.state.mesas.get('bar')!;
+    expect(mesa.estado).toBe('jogando');
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 2000);
+    expect(room.perfilDe(b.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 2000);
+    const p = JSON.parse(mesa.partida) as Partida;
+    const vez = p.vez === 0 ? a : b;
+    const fora = p.vez === 0 ? b : a;
+    // fora da vez: ignorado
+    fora.send(MSG.sinuca, { acao: 'tacada', mesa: 'bar', ang: 0, forca: 1 });
+    await espera(120);
+    expect(tacadas.length).toBe(0);
+    vez.send(MSG.sinuca, { acao: 'tacada', mesa: 'bar', ang: 0.002, forca: 1 });
+    await espera(150);
+    expect(tacadas.length).toBe(1);
+    expect(tacadas[0].quadros.length).toBeGreaterThan(5);
+    expect(JSON.parse(mesa.partida).tacadas).toBe(1);
+    // quem desiste perde: o pote vai para o outro
+    mesa.ocupadaAte = 0;
+    fora.send(MSG.sinuca, { acao: 'desistir', mesa: 'bar' });
+    await espera(150);
+    expect(room.perfilDe(vez.sessionId)!.carteira).toBe(CARTEIRA_INICIAL + 2000);
+    expect(room.perfilDe(fora.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 2000);
+    await Promise.all([a.leave(), b.leave()]);
+  });
+
+  it('TV troca de canal no bar e jukebox: pedir, votar e furar a fila', async () => {
+    const a = await entrar('caju-juke', 'Ana', 'token-juke-aaaaaaaaaa');
+    const b = await entrar('caju-juke', 'Beto', 'token-juke-bbbbbbbbbb');
+    for (const r of [a, b]) r.onMessage(MSG.aviso, () => {});
+    await espera(100);
+    const room = sala(a);
+    for (const r of [a, b]) {
+      const j = room.state.jogadores.get(r.sessionId)!;
+      j.x = JUKEBOX.x + 0.8;
+      j.z = JUKEBOX.z;
+    }
+    a.send(MSG.tv, { canal: 'novela' });
+    await espera(120);
+    expect(room.state.tvCanal).toBe('novela');
+    // relógio
+    const hora = new Promise<{ c: number; s: number }>((ok) => a.onMessage(MSG.hora, ok));
+    a.send(MSG.hora, { c: 123 });
+    expect((await hora).c).toBe(123);
+
+    a.send(MSG.juke, { acao: 'pedir', musica: MUSICAS[0].id });
+    a.send(MSG.juke, { acao: 'pedir', musica: MUSICAS[1].id });
+    b.send(MSG.juke, { acao: 'pedir', musica: MUSICAS[2].id });
+    await espera(150);
+    let j = JSON.parse(room.state.juke);
+    // a primeira já começou a tocar (a rádio sai), duas na fila
+    expect(j.tocando.musica).toBe(MUSICAS[0].id);
+    expect(j.fila.map((p: { musica: string }) => p.musica)).toEqual([MUSICAS[1].id, MUSICAS[2].id]);
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 2 * JUKEBOX.precoPedir);
+    // voto muda a ordem
+    const nB = j.fila[1].n;
+    a.send(MSG.juke, { acao: 'votar', n: nB });
+    await espera(120);
+    j = JSON.parse(room.state.juke);
+    expect(j.fila[0].musica).toBe(MUSICAS[2].id);
+    // furar põe na frente
+    const nA = j.fila[1].n;
+    a.send(MSG.juke, { acao: 'furar', n: nA });
+    await espera(120);
+    j = JSON.parse(room.state.juke);
+    expect(j.fila[0].n).toBe(nA);
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 2 * JUKEBOX.precoPedir - JUKEBOX.precoFurar);
     await Promise.all([a.leave(), b.leave()]);
   });
 });

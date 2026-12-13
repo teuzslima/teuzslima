@@ -54,6 +54,27 @@ export const PropEstado = schema(
 );
 export type PropEstado = InstanceType<typeof PropEstado>;
 
+/** Mesa de sinuca (M4). A partida vai em JSON (bolas, vez, grupos...). */
+export const MesaSinuca = schema(
+  {
+    /** 'livre' | 'desafio' | 'jogando' */
+    estado: t.string().default('livre'),
+    a: t.string().default(''),
+    b: t.string().default(''),
+    nomeA: t.string().default(''),
+    nomeB: t.string().default(''),
+    /** Aposta de cada um (centavos). */
+    aposta: t.uint32().default(0),
+    partida: t.string().default(''),
+    /** Conta as tacadas (o cliente anima quando muda). */
+    seq: t.uint32().default(0),
+    /** Até quando (relógio do servidor, ms) as bolas estão rolando. */
+    ocupadaAte: t.float64().default(0),
+  },
+  'MesaSinuca',
+);
+export type MesaSinuca = InstanceType<typeof MesaSinuca>;
+
 export const EstadoBairro = schema(
   {
     jogadores: t.map(Jogador),
@@ -64,6 +85,11 @@ export const EstadoBairro = schema(
     sala: t.string().default(''),
     /** Conta da mesa do bar (centavos), para rachar. */
     conta: t.uint32().default(0),
+    // M4
+    mesas: t.map(MesaSinuca),
+    tvCanal: t.string().default('esporte'),
+    /** Jukebox em JSON: { tocando: {musica, inicio, nome} | null, fila: Pedido[] }. */
+    juke: t.string().default('{"tocando":null,"fila":[]}'),
   },
   'EstadoBairro',
 );
