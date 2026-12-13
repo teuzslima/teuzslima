@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
 import { matchMaker, type Server } from '@colyseus/core';
-import { CARTEIRA_INICIAL, JUKEBOX, LOJAS, MESAS_SINUCA, MSG, MUSICAS, SALA, TAM_RAGDOLL, type Partida } from '@boteco/shared';
+import { CARTEIRA_INICIAL, JUKEBOX, LOJAS, MESAS_JOGO, MESAS_SINUCA, type InfoMesaJogo, MSG, MUSICAS, SALA, TAM_RAGDOLL, type Partida } from '@boteco/shared';
 import { iniciarServidor } from '../servidor';
 import { JsonRepo } from '../repo';
 import type { BairroRoom } from '../rooms/BairroRoom';
@@ -360,5 +360,90 @@ describe('BairroRoom', () => {
     expect(j.fila[0].n).toBe(nA);
     expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 2 * JUKEBOX.precoPedir - JUKEBOX.precoFurar);
     await Promise.all([a.leave(), b.leave()]);
+  });
+
+  it('truco valendo B$: só a própria mão chega, fregueses completam a mesa e o pote vai para o time que ganha', async () => {
+    const a = await entrar('caju-truco', 'Ana', 'token-truco-aaaaaaaaa');
+    const b = await entrar('caju-truco', 'Beto', 'token-truco-bbbbbbbbb');
+    const visoesA: { mesa: string; lugar: number; v: { maos: unknown[] } }[] = [];
+    a.onMessage(MSG.mesaVisao, (m) => visoesA.push(m));
+    b.onMessage(MSG.mesaVisao, () => {});
+    for (const r of [a, b]) {
+      r.onMessage(MSG.aviso, () => {});
+      r.onMessage(MSG.resp, () => {});
+      r.onMessage(MSG.perfil, () => {});
+    }
+    await espera(100);
+    const room = sala(a);
+    const def = MESAS_JOGO.find((m) => m.tipo === 'truco')!;
+    for (const r of [a, b]) {
+      const j = room.state.jogadores.get(r.sessionId)!;
+      j.x = def.x;
+      j.z = def.z + 1;
+    }
+    a.send(MSG.mesa, { acao: 'sentar', mesa: def.id, lugar: 0 });
+    await espera(80);
+    b.send(MSG.mesa, { acao: 'sentar', mesa: def.id, lugar: 1 });
+    a.send(MSG.mesa, { acao: 'aposta', mesa: def.id, aposta: 1000 });
+    await espera(100);
+    b.send(MSG.mesa, { acao: 'comecar', mesa: def.id });
+    await espera(150);
+    const info = () => JSON.parse(room.state.jogos.get(def.id)!.info) as InfoMesaJogo;
+    expect(info().estado).toBe('jogando');
+    expect(info().lugares.filter((l) => l.bot)).toHaveLength(2);
+    expect(info().pote).toBe(2000);
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 1000);
+    expect(room.perfilDe(b.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 1000);
+    // a visão da Ana tem as cartas dela e só a contagem das outras
+    const v = visoesA.at(-1)!;
+    expect(v.lugar).toBe(0);
+    expect(Array.isArray(v.v.maos[0])).toBe(true);
+    expect(typeof v.v.maos[1]).toBe('number');
+    expect(room.state.jogos.get(def.id)!.pub).not.toContain('"maos":[[');
+    // Beto levanta: um freguês assume e a aposta dele fica no pote
+    b.send(MSG.mesa, { acao: 'levantar', mesa: def.id });
+    await espera(100);
+    expect(info().lugares[1].bot).toBe(true);
+    // fecha a partida com o time da Ana ganhando
+    const jogos = room.jogos as unknown as { encerrar(d: typeof def, v: number): void };
+    jogos.encerrar(def, 0);
+    await espera(100);
+    expect(info().estado).toBe('fim');
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL + 1000);
+    expect(room.perfilDe(b.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - 1000);
+    await Promise.all([a.leave(), b.leave()]);
+  });
+
+  it('dominó contra os fregueses: os bots jogam sozinhos e aposta sem adversário humano não vale', async () => {
+    const a = await entrar('caju-domino', 'Ana', 'token-domino-aaaaaaaa');
+    type V = { v: { vez: number | null; validas: unknown[] }; lugar: number };
+    const visoes: V[] = [];
+    a.onMessage(MSG.mesaVisao, (m: V) => visoes.push(m));
+    a.onMessage(MSG.aviso, () => {});
+    a.onMessage(MSG.resp, () => {});
+    a.onMessage(MSG.perfil, () => {});
+    await espera(100);
+    const room = sala(a);
+    const def = MESAS_JOGO.find((m) => m.tipo === 'domino')!;
+    const j = room.state.jogadores.get(a.sessionId)!;
+    j.x = def.x;
+    j.z = def.z + 1;
+    a.send(MSG.mesa, { acao: 'sentar', mesa: def.id });
+    a.send(MSG.mesa, { acao: 'aposta', mesa: def.id, aposta: 2000 });
+    a.send(MSG.mesa, { acao: 'comecar', mesa: def.id });
+    await espera(150);
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL);
+    const linha = () => (JSON.parse(room.state.jogos.get(def.id)!.pub) as { linha: unknown[] }).linha.length;
+    for (let t = 0; t < 40 && linha() < 3; t++) {
+      const vv = visoes.pop();
+      visoes.length = 0;
+      if (vv && vv.v.vez === vv.lugar && vv.v.validas.length) a.send(MSG.mesa, { acao: 'jogar', mesa: def.id, a: vv.v.validas[0] });
+      await espera(250);
+    }
+    expect(linha()).toBeGreaterThanOrEqual(3);
+    await a.leave();
+    await espera(100);
+    const info = JSON.parse(room.state.jogos.get(def.id)!.info) as InfoMesaJogo;
+    expect(info.estado).toBe('livre');
   });
 });

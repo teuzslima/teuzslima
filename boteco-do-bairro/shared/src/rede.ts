@@ -65,6 +65,11 @@ export const MSG = {
   juke: 'juke',
   /** cliente → servidor { c }, servidor → cliente { c, s }: acerta o relógio (TV e jukebox) */
   hora: 'hora',
+  // Jogos de mesa (truco, dominó, damas)
+  /** cliente → servidor: { acao: 'sentar'|'levantar'|'comecar'|'aposta'|'jogar', mesa, lugar?, aposta?, a? } */
+  mesa: 'mesa',
+  /** servidor → quem está sentado: { mesa, seq, lugar, v } (a visão com a própria mão) */
+  mesaVisao: 'mesa_visao',
 } as const;
 
 export const EMOTES = ['nenhum', 'acenar', 'dancar', 'brindar', 'sentar', 'deitar'] as const;

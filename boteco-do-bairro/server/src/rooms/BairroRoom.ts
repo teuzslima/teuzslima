@@ -40,6 +40,7 @@ import {
 } from '@boteco/shared';
 import { EstadoBairro, Jogador, PropEstado } from './estado';
 import { Diversao } from './Diversao';
+import { MesasJogo, type CtxJogo } from './MesasJogo';
 import { tokenValido, type RegJogador, type Repo } from '../repo';
 
 /** Quem está jogando agora (em qualquer sala deste servidor): um perfil, uma aba. */
@@ -76,6 +77,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
   private posseVista = new Map<string, number>();
   /** M4: sinuca, TV e jukebox. */
   diversao!: Diversao;
+  jogos!: MesasJogo;
 
   onCreate(opcoes: { sala?: string }): void {
     this.state.sala = normalizarSala(opcoes?.sala) ?? 'praca';
@@ -105,7 +107,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     this.onMessage(MSG.perfil, (c) => this.enviarPerfil(c));
     this.clock.setInterval(() => this.passarTempo(1), 1000);
     // M4
-    this.diversao = new Diversao({
+    const ctx: CtxJogo = {
       state: this.state,
       reg: (id) => this.extra.get(id)?.reg,
       responder: (id, ok, msg) => {
@@ -123,7 +125,12 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
       aviso: (texto) => this.broadcast(MSG.aviso, { texto }),
       depois: (ms, fn) => void this.clock.setTimeout(fn, ms),
       agora: () => Date.now(),
-    });
+      enviar: (id, tipo, msg) => this.clients.find((x) => x.sessionId === id)?.send(tipo, msg),
+    };
+    this.diversao = new Diversao(ctx);
+    this.jogos = new MesasJogo(ctx);
+    this.onMessage(MSG.mesa, (c, m) => this.jogos.aoMesa(c.sessionId, m));
+    this.clock.setInterval(() => this.jogos.tique(), 250);
     this.onMessage(MSG.sinuca, (c, m) => this.diversao.aoSinuca(c.sessionId, m));
     this.onMessage(MSG.tv, (c, m) => this.diversao.aoTv(c.sessionId, m));
     this.onMessage(MSG.juke, (c, m) => this.diversao.aoJuke(c.sessionId, m));
@@ -186,6 +193,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     }
     if (j) this.soltarCarga(client.sessionId, j);
     this.diversao.saiu(client.sessionId);
+    this.jogos.saiu(client.sessionId);
     this.state.jogadores.delete(client.sessionId);
     this.extra.delete(client.sessionId);
     // solta os props que ele estava simulando

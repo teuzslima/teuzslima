@@ -13,3 +13,4 @@ export * from './jukebox';
 export * from './jogos/truco';
 export * from './jogos/domino';
 export * from './jogos/damas';
+export * from './jogos/mesas';

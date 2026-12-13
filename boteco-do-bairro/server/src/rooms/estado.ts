@@ -75,6 +75,18 @@ export const MesaSinuca = schema(
 );
 export type MesaSinuca = InstanceType<typeof MesaSinuca>;
 
+/** Mesa de truco/dominó/damas. `info` = InfoMesaJogo e `pub` = visão pública do jogo (JSON). */
+export const MesaJogoEstado = schema(
+  {
+    tipo: t.string().default(''),
+    info: t.string().default(''),
+    pub: t.string().default(''),
+    seq: t.uint32().default(0),
+  },
+  'MesaJogoEstado',
+);
+export type MesaJogoEstado = InstanceType<typeof MesaJogoEstado>;
+
 export const EstadoBairro = schema(
   {
     jogadores: t.map(Jogador),
@@ -90,6 +102,8 @@ export const EstadoBairro = schema(
     tvCanal: t.string().default('esporte'),
     /** Jukebox em JSON: { tocando: {musica, inicio, nome} | null, fila: Pedido[] }. */
     juke: t.string().default('{"tocando":null,"fila":[]}'),
+    // jogos de mesa
+    jogos: t.map(MesaJogoEstado),
   },
   'EstadoBairro',
 );
