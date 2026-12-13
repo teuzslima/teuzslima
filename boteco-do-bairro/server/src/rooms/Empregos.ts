@@ -74,6 +74,7 @@ export class Empregos {
   }
 
   aoTrabalho(id: string, msg: unknown): void {
+    if ((msg as { acao?: unknown })?.acao === 'perfil') return this.enviarPerfil(id);
     this.ex.agora = Date.now();
     this.ex.acao(id, msg, this.pessoas());
     this.publicar();

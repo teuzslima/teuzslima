@@ -125,15 +125,26 @@ export type Minijogo = keyof typeof MINIJOGO_MIN_MS;
 
 /** Frases de comédia leve. */
 export const FALAS = {
-  pedido: ['Ô garçom! Uma {item} aqui!', 'Chefia, desce uma {item}!', 'Moço, me vê uma {item}?'],
-  demora: ['Cadê minha {item}?', 'Tá vindo de jegue essa {item}?'],
+  pedido: ['Ô garçom! Me vê {item}!', 'Chefia, desce {item} aqui!', 'Moço, traz {item}?'],
+  demora: ['Cadê meu pedido, chefia?', 'Tá vindo de jegue esse pedido?'],
   obrigado: ['Valeu, chefia!', 'Agora sim!', 'Isso que é serviço!'],
   confusao: ['Foi pênalti SIM!', 'Teu time é de várzea!', 'Furou a fila do milho!', 'Pisou no meu chinelo!', 'Essa música é minha!'],
   calmo: ['Tá bom, tá bom…', 'Foi mal aí, parceiro.', 'Bora tomar um caldinho?'],
   dormindo: ['Zzz…', 'Zzz… só mais cinco minutinhos…'],
   acordou: ['Ahn? Que horas são?', 'Já amanheceu?!'],
-  compra: ['Me vê um {produto}!', 'Tem {produto}?', 'Um {produto}, por favor!'],
+  compra: ['Me vê {produto}!', 'Tem {produto} aí?', 'Quero {produto}, por favor!'],
 } as const;
+
+/** Como o freguês pede (com o artigo certo: "um guaraná", "uma pipoca"). */
+export const COM_ARTIGO: Partial<Record<Consumivel, string>> = {
+  cerveja: 'uma cerveja',
+  refri: 'um guaraná',
+  agua: 'uma água',
+  cachaca: 'uma cachacinha',
+  milho: 'um milho',
+  pipoca: 'uma pipoca',
+  picole: 'um picolé',
+};
 
 export function fala(r: () => number, tipo: keyof typeof FALAS, troca: Record<string, string> = {}): string {
   const l = FALAS[tipo];

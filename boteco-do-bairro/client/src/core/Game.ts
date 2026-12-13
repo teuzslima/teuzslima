@@ -48,6 +48,7 @@ import { Painel } from '../ui/Painel';
 import { Sinuca } from '../gameplay/Sinuca';
 import { TvJukebox } from '../gameplay/TvJukebox';
 import { JogosMesa } from '../gameplay/JogosMesa';
+import { Trabalho, type PessoaTrab } from '../gameplay/Trabalho';
 
 /** Minutos de jogo por segundo real (sozinho; com sala, o relógio é o do servidor). */
 const RELOGIO_VELOCIDADE = 0.5;
@@ -92,6 +93,8 @@ export class Game {
   private tvj!: TvJukebox;
   /** Truco, dominó e damas. */
   private jogos!: JogosMesa;
+  /** M5: empregos e NPCs. */
+  private trabalho!: Trabalho;
   /** Carteira, bolsa e corpo (offline aqui mesmo; online, espelho do servidor). */
   private economia!: Economia;
   private perfilPendente: { carteira: number; bolsa: Bolsa } | null = null;
@@ -177,6 +180,17 @@ export class Game {
     );
     this.cam = new ThirdPersonCamera(this.renderer.camera, this.fisica);
     this.economia = this.economiaLocal();
+    this.trabalho = new Trabalho(scene, this.container, this.painel, {
+      toast: (m) => this.hud.toast(m),
+      resposta: (ok, msg) => this.resposta(ok, msg),
+      radio: (texto) => {
+        this.social.sistema(texto);
+        this.hud.toast(texto);
+      },
+      falar: (id, t) => this.social.falar(id, t),
+    });
+    this.trabalho.carteiraAtual = () => this.economia.perfil.carteira;
+    this.trabalho.usarLocal(this.economia as EconomiaLocal, () => this.perfil.nome);
     this.player.fumante.aoAcender = () => this.economia.fumou();
     this.social.aoEnviar = (t) => this.enviarChat(t);
 
@@ -237,6 +251,8 @@ export class Game {
         efeito: (tipo, id, de) => this.efeito(tipo, id, de),
         tacada: (t) => this.sinuca.receberTacada(t),
         mesaVisao: (m) => this.jogos.receberVisao(m),
+        trabPerfil: (m) => this.trabalho.receberPerfil(m),
+        radio: (_e, texto) => this.trabalho.ouvirRadio(texto),
         extrato: (linhas) => {
           this.social.sistema('Extrato (últimas):');
           for (const l of linhas.slice(0, 8)) this.social.sistema(`${l.valor >= 0 ? '+' : ''}${formatarDinheiro(l.valor)} · ${l.motivo}`);
@@ -249,6 +265,8 @@ export class Game {
       this.sinuca.trocouRede(this.rede);
       this.tvj.rede = this.rede;
       this.jogos.trocouRede(this.rede);
+      this.trabalho.trocouRede(this.rede);
+      this.rede.trabalho({ acao: 'perfil' });
       if (this.rede.visita) this.social.sistema('Você já está no bairro em outra aba: aqui entrou como visita (a carteira não é salva).');
       this.posicionadoNaSala = false;
       this.hud.infoSala(this.sala, 'conectado');
@@ -272,6 +290,8 @@ export class Game {
     this.sinuca.trocouRede(null);
     this.tvj.rede = null;
     this.jogos.trocouRede(null);
+    this.trabalho.trocouRede(null);
+    this.trabalho.usarLocal(this.economia as EconomiaLocal, () => this.perfil.nome);
     this.player.carona = null;
     this.player.carregando = false;
     this.social.sala(null);
@@ -556,7 +576,7 @@ export class Game {
     // item na mão: se acabou, troca sozinho
     const b = this.player.fumante.bolsa;
     if (this.itemMao && (b.itens[this.itemMao] ?? 0) <= 0 && !this.player.bebendo) this.itemMao = this.consumiveisNaBolsa()[0] ?? '';
-    this.player.itemMao = this.itemMao;
+    this.player.itemMao = this.trabalho.bandeja || this.itemMao;
 
     // poças secando
     for (let i = this.pocas.length - 1; i >= 0; i--) {
@@ -686,11 +706,18 @@ export class Game {
     this.loja.perto = this.player.carregando ? null : perto;
     if (input.consumir('item') && livre) this.trocarItem();
     if (input.consumir('usar') && livre) this.usarItem();
+    // M5: T faz o trabalho (ponto, pedido, entrega, ronda, carrinho)
+    if (input.consumir('trabalhar') && livre && !this.jogos.sentado && !this.sinuca.mirando && !this.player.apagado && !this.loja.aberta) {
+      if (this.painel.aberto && this.painel.dono.startsWith('trab:')) this.painel.fechar();
+      else if (!this.painel.aberto) this.trabalho.acaoT();
+    }
+    if (this.player.caido || this.player.apagado) this.trabalho.cancelarMini();
+    if (this.trabalho.minijogo) input.limparAcoes();
     // mesas de jogo: sentado, o teclado é das cartas (só o G levanta)
     if (this.jogos.sentado) input.limparAcoes();
     this.player.sentado = this.jogos.update(dt, this.rede?.meuId ?? '', this.player.caido);
     this.input.semTrava = this.jogos.sentado;
-    this.player.pausado = this.social.digitando || this.loja.aberta || this.painel.aberto || this.sinuca.mirando || this.jogos.sentado;
+    this.player.pausado = this.social.digitando || this.loja.aberta || this.painel.aberto || this.sinuca.mirando || this.jogos.sentado || this.trabalho.minijogo;
 
     // Física em passo fixo
     this.acumulador += dt;
@@ -715,6 +742,10 @@ export class Game {
     const camSinuca = this.sinuca.update(dt, input, this.renderer.camera);
     if (!camSinuca && !this.jogos.camera(dt, this.renderer.camera)) this.cam.update(dt, input, this.foco);
     this.tvj.update(dt, this.renderer.camera, this.tempo);
+    const eu: PessoaTrab = { id: '', nome: this.perfil.nome, char: this.player.char, pos: this.player.posicaoPes(), yaw: this.player.yaw, emprego: '', licenca: false, apagado: this.player.apagado };
+    const outros: PessoaTrab[] = [...this.remotos.values()].map((r) => ({ id: r.id, nome: r.nome, char: r.char, pos: r.posicao, yaw: r.yaw, emprego: r.emprego, licenca: r.licenca, apagado: r.apagado }));
+    const hora = ((this.relogio % 1440) + 1440) % 1440;
+    this.trabalho.update(dt, eu, outros, this.renderer.camera, hora >= 18 * 60 || hora < 6 * 60);
     // na mira a câmera fica atrás da branca: o próprio boneco atrapalharia a vista
     this.player.char.grupo.visible = !this.sinuca.mirando && !this.jogos.sentado;
     this.bairro.update(dt, this.foco, this.tempo);
@@ -725,6 +756,7 @@ export class Game {
     this.social.inicioQuadro();
     for (const r of this.remotos.values()) this.social.etiqueta(r.id, r.apagado ? `${r.nome} 💤` : r.nome, r.topo(this._v), cam, dt);
     this.jogos.fregueses((id, nome, topo) => this.social.etiqueta(id, nome, topo, cam, dt));
+    this.trabalho.npcs.cada((id, nome, topo, estado) => this.social.etiqueta(`npc:${id}`, estado === 'dormindo' ? `${nome} 💤` : nome, topo, cam, dt));
     const topoEu = this.player.caido ? this.player.foco(this._v).add(new THREE.Vector3(0, 0.3, 0)) : this._v.copy(this.player.posicaoPes()).add(new THREE.Vector3(0, 2.0, 0));
     this.social.etiqueta(ID_LOCAL, this.perfil.nome, topoEu, cam, dt, true);
     this.social.fimQuadro();
@@ -736,7 +768,9 @@ export class Game {
     else if (this.rede && !this.player.caido && this.amigoPerto(true)) {
       const a = this.amigoPerto(true)!;
       dica = `${a.nome} apagou · G carregar${this.itemMao === 'agua' ? ' · V jogar água' : ''}`;
-    } else if (this.sinuca.mirando) dica = this.sinuca.forca !== null ? (input.usandoGamepad ? 'Mira: analógico · segure A · Back sai' : 'Mira: mouse · segure ESPAÇO · G sai') : null;
+    } else if (this.trabalho.minijogo) dica = null;
+    else if (!this.player.caido && !this.loja.aberta && !this.painel.aberto && this.trabalho.dica()) dica = this.trabalho.dica();
+    else if (this.sinuca.mirando) dica = this.sinuca.forca !== null ? (input.usandoGamepad ? 'Mira: analógico · segure A · Back sai' : 'Mira: mouse · segure ESPAÇO · G sai') : null;
     else if (!this.player.caido && !this.loja.aberta && !this.painel.aberto && !perto) {
       const p = this.player.posicaoPes();
       dica = this.jogos.dica(p.x, p.z) ?? this.sinuca.dica(p.x, p.z) ?? (this.tvj.pertoJuke(p.x, p.z) ? 'G · jukebox' : this.tvj.pertoTv(p.x, p.z) ? 'G · controle da TV' : null);

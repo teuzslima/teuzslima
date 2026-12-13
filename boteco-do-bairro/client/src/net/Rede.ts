@@ -47,6 +47,10 @@ export interface JogadorRede {
   apagado: boolean;
   carregadoPor: string;
   carregando: string;
+  // M5
+  emprego?: string;
+  bandeja?: string;
+  licenca?: boolean;
   caido: boolean;
   rag: ArrayLike<number>;
   seq: number;
@@ -86,6 +90,9 @@ export interface EventosRede {
   tacada(t: TacadaRede): void;
   // jogos de mesa
   mesaVisao?(m: VisaoMesaRede): void;
+  // M5
+  trabPerfil?(m: TrabPerfilRede): void;
+  radio?(emprego: string, texto: string): void;
 }
 
 /** Mesa de truco/dominó/damas como chega no estado (info e pub em JSON). */
@@ -94,6 +101,33 @@ export interface MesaJogoRede {
   info: string;
   pub: string;
   seq: number;
+}
+
+/** NPC do bairro como chega do servidor (M5). */
+export interface NpcRede {
+  nome: string;
+  seed: number;
+  tipo: string;
+  x: number;
+  z: number;
+  yaw: number;
+  estado: string;
+  fala: string;
+  quer: string;
+  vendedor: string;
+}
+
+/** Perfil de trabalho (só para o dono). */
+export interface TrabPerfilRede {
+  emprego: string | null;
+  xp: Record<string, number>;
+  licencaAte: number;
+  bandeja: { tarefa: number; item: string; qualidade: number } | null;
+  mini: { tipo: 'copo' | 'acalmar'; seq: string[]; tarefa: number } | null;
+  ganho: number;
+  advertencias: number;
+  bloqueadoAte: number;
+  agora: number;
 }
 
 /** A visão de quem está sentado (com a própria mão), só para ele. */
@@ -174,6 +208,8 @@ export class Rede {
     room.onMessage(MSG.extrato, (m: { linhas: { valor: number; motivo: string; em: number }[] }) => eventos.extrato(m.linhas));
     room.onMessage(MSG.tacada, (m: TacadaRede) => eventos.tacada(m));
     room.onMessage(MSG.mesaVisao, (m: VisaoMesaRede) => eventos.mesaVisao?.(m));
+    room.onMessage(MSG.trabPerfil, (m: TrabPerfilRede) => eventos.trabPerfil?.(m));
+    room.onMessage(MSG.radio, (m: { emprego: string; texto: string }) => eventos.radio?.(m.emprego, m.texto));
     room.onLeave(() => eventos.caiu());
     // o perfil enviado no onJoin pode chegar antes dos handlers acima: pede de novo
     room.send(MSG.perfil);
@@ -216,6 +252,15 @@ export class Rede {
   }
   get juke(): string {
     return this.room.state.juke ?? '';
+  }
+  get npcs(): MapaRede<NpcRede> | undefined {
+    return this.room.state.npcs;
+  }
+  get tarefas(): string {
+    return this.room.state.tarefas ?? '[]';
+  }
+  trabalho(msg: Record<string, unknown>): void {
+    this.room.send(MSG.trabalho, msg);
   }
   get jogos(): MapaRede<MesaJogoRede> | undefined {
     return this.room.state.jogos;

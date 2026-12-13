@@ -2,7 +2,7 @@
  * Efeitos sonoros sintetizados (Web Audio), para o M1 não depender de arquivos.
  * No M7 isso vira Howler.js com arquivos em /assets/audio.
  */
-type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando' | 'timtim' | 'mensagem' | 'gole' | 'mastigar' | 'vomito' | 'agua' | 'ronco' | 'caixa' | 'soluco' | 'tacada' | 'bola' | 'tabela' | 'cacapa' | 'gol';
+type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando' | 'timtim' | 'mensagem' | 'gole' | 'mastigar' | 'vomito' | 'agua' | 'ronco' | 'caixa' | 'soluco' | 'tacada' | 'bola' | 'tabela' | 'cacapa' | 'gol' | 'radio' | 'apito';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -180,6 +180,15 @@ export function tocar(som: Som, vol = 1): void {
     case 'cacapa':
       tom(c, 'sine', 500, 220, 0.18, 0.35 * vol);
       setTimeout(() => filtrado(c, 'lowpass', 400, 0.35, 0.3 * vol), 120);
+      break;
+    // M5: chiado do rádio da guarda e o "piu" do apito de brincadeira
+    case 'radio':
+      filtrado(c, 'bandpass', 2200, 0.35, 0.3 * vol);
+      tom(c, 'square', 1400, 1400, 0.06, 0.06 * vol);
+      setTimeout(() => filtrado(c, 'bandpass', 1800, 0.25, 0.2 * vol), 380);
+      break;
+    case 'apito':
+      tom(c, 'sine', 2600, 2900, 0.18, 0.2 * vol);
       break;
     case 'gol':
       // torcida ao longe

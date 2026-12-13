@@ -55,6 +55,7 @@ npm run dev:server   # só o servidor
 | **G** | Back / Select | balcões · sentar/levantar nas mesas de jogo · sinuca · jukebox · controle da TV · carregar amigo apagado nas costas · largar |
 | **Q** | Start | trocar o que está na mão (bebida, comida, água) |
 | **V** | R3 | beber/comer o que está na mão · com **água**, jogar na cara de quem apagou |
+| **T** | L3 | trabalho: bater o ponto, tirar e entregar pedidos, acalmar confusão, acordar quem dormiu, conferir licença, vender no carrinho, chamar o garçom |
 | **mouse** · **roda** | analógico direito | girar a câmera · zoom |
 | **H** | | mostrar/esconder a ajuda |
 | **F3** | | contador de FPS |
@@ -65,6 +66,8 @@ Na loja: **1–8** compram, **P** liga "pendurar na conta da mesa" (só no bar),
 Na **sinuca**, aperte **G** quando for sua vez para entrar na mira: o **mouse** (ou **A/D**, ou o analógico direito) gira o taco, **Shift** deixa a mira fina, **segure Espaço** (A no gamepad) para dar força e **solte** para bater. Com **bola na mão**, **W/A/S/D** mexem a branca antes da tacada. **G** sai da mira.
 
 Nas **mesas de jogo** (truco, dominó, damas), chegue perto e aperte **G** para sentar. A câmera vai para o seu lugar e a sua mão aparece na tela, para jogar com o **mouse** ou com o teclado: **1–7** jogam a carta ou a pedra, **B** começa a partida, **T** pede truco (ou aumenta), **A** aceita ("desce!"), **X** corre, **C** joga coberta, **Q/E** escolhem a ponta do dominó e **P** passa. Nas damas é só clicar na peça e depois na casa. **G** levanta.
+
+No **trabalho**, o **T** faz o que a dica na tela mostrar. No copo do garçom, **segure Espaço** (ou o mouse) e **solte** na linha rosa. No "acalmar" da guarda, aperte **W/A/S/D** na ordem que aparece. Nos painéis de ponto, carrinho e pedido, **1–4** escolhem.
 
 Na **jukebox** e na **TV**, as teclas **1–0** escolhem a música ou o canal; votar e furar a fila é pelo mouse.
 
@@ -80,6 +83,17 @@ Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse 
 - **Prédios altos** de apartamento em volta do bairro, com janelas acesas
 - **Bar do Sêo Zé com cara de boteco brasileiro**: azulejo português nas paredes, bandeira do Brasil e flâmulas de time (fictícios), bandeirinhas de São João no teto e no toldo, ventiladores de teto girando, cardápio no quadro de giz, estufa de salgados, filtro de barro, garrafa de caninha com ervas, caixas de cerveja empilhadas e as plaquinhas "FIADO SÓ AMANHÃ", "PAGOU, BEBEU" e "PROIBIDO falar de política e de time". Na calçada, um cavalete de giz anuncia o forró
 - **Posto Pelox** (fictício) na esquina oeste: cobertura branca com faixa amarela e vermelha, duas ilhas de bombas, totem de preços, calibrador, um carro popular abastecendo e a **Conveniência Pelox 24h**. No caixa da conveniência dá para comprar água, refri, latinha, salgadinho, amendoim, cigarro e isqueiro (G). É proibido fumar perto das bombas
+
+## Empregos (M5)
+
+Bata o ponto com **T** e trabalhe em troca de B$ (dinheiro de mentirinha). Cada emprego tem **XP e nível**: a cada nível o pagamento sobe 5%, até +50%. O XP e a licença ficam salvos no seu perfil.
+
+- **Garçom do Sêo Zé** (relógio de ponto no fundo do bar): camisa branca, gravata-borboleta e avental. Os fregueses da área externa só pedem quando tem garçom de serviço, e jogadores no bar também podem chamar o garçom (T), pagando na hora. Tire o pedido no balcão com o **minijogo do copo** e leve até a mesa. A gorjeta depende do colarinho e da pressa. Pedido de jogador que não chega a tempo volta para a carteira
+- **Guarda do Bairro** (Base da Guarda, fictícia): colete azul com faixas e "GUARDA DO BAIRRO" escrito, sem brasão nem insígnia, com rádio no peito e **lanterna** que acende à noite. Os chamados chegam pelo **rádio**: **confusão** entre moradores ("Foi pênalti SIM!"), que se resolve no papo com o minijogo de **acalmar**; **morador cochilando** no banco da praça; e **jogador que apagou**, que a guarda acorda. A guarda também **confere a licença** dos ambulantes. É comédia, sem violência
+- **Vendedor ambulante** (depósito de carrinhos na entrada da praça): sai empurrando um carrinho de **milho, pipoca e picolé**. Moradores vêm comprar e falam o que querem no balão, e é preciso entregar o produto certo. Jogadores compram com T perto do carrinho, e o vendedor fica com 60% do preço. A **licença** (B$ 15, vale 2 horas, tirada na Base da Guarda) aumenta o movimento e a margem. Sem licença, a guarda dá **advertência**; na segunda, o carrinho vai para o depósito por 3 minutos e sai uma multa de B$ 10
+- **Um precisa do outro**: os fregueses só pedem com garçom de serviço, os chamados só aparecem com guarda na rua, a guarda acorda quem apagou, a licença do ambulante sai na base da guarda e todo mundo compra milho do ambulante
+- **Moradores** (NPCs): 10 passantes andando pelas calçadas e pela praça e 4 fregueses nas mesas de fora do bar, todos com nome e balão de fala. O servidor simula e todo mundo vê igual
+- Sem servidor, os três empregos funcionam do mesmo jeito (com os moradores)
 
 ## Jogos de mesa (truco, dominó e damas)
 

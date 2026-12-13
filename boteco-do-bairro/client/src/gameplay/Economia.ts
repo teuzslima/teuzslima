@@ -114,6 +114,21 @@ export class EconomiaLocal implements Economia {
   enrolarFim(): void {
     this.salvar();
   }
+  /** M5 (offline): salário, gorjeta, multa e o que se compra do carrinho. */
+  ganhar(valor: number): void {
+    this.perfil.carteira += valor;
+    this.salvar();
+  }
+  gastar(valor: number): boolean {
+    if (this.perfil.carteira < valor) return false;
+    this.perfil.carteira -= valor;
+    this.salvar();
+    return true;
+  }
+  receberItem(item: string): void {
+    this.perfil.bolsa.itens[item] = (this.perfil.bolsa.itens[item] ?? 0) + 1;
+    this.salvar();
+  }
   cascos(): void {
     const r = devolverCascos(this.perfil);
     this.avisos.resposta(r.ok, r.ok ? `${r.msg} +${formatarDinheiro(r.valor)}` : r.msg);

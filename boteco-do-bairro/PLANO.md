@@ -242,6 +242,6 @@ Cada marco termina com: `npm run dev` funcionando, testes passando, README atual
 - [x] M3: economia, mercadinho, bebidas e embriaguez
 - [x] M4: sinuca, TV e jukebox
 - [x] Extra: jogos de mesa (truco, dominó e damas) com fregueses bots e aposta em B$
-- [ ] M5: empregos
+- [x] M5: empregos (garçom, Guarda do Bairro e ambulante, moradores NPC, XP e licença salvos)
 - [ ] M6: casas, spawn, persistência e customização
 - [ ] M7: polimento e eventos

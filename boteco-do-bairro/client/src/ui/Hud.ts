@@ -16,6 +16,7 @@ const CONTROLES_TECLADO = [
   ['Sinuca: mouse/A·D', 'mirar · segure Espaço = força'],
   ['Q', 'trocar o que está na mão'],
   ['V', 'beber/comer · água na cara de quem apagou'],
+  ['T', 'trabalho: bater ponto, pedidos, ronda, carrinho'],
   ['/pix Nome 10', 'mandar dinheiro de mentirinha'],
   ['Mouse', 'câmera · roda = zoom'],
   ['H', 'mostrar/esconder ajuda'],

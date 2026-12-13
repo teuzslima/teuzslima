@@ -5,6 +5,7 @@
  */
 import {
   ALCANCE_TRABALHO,
+  COM_ARTIGO,
   DURACAO_LICENCA,
   EMPREGOS,
   IDS_EMPREGOS,
@@ -126,14 +127,16 @@ export const CAMINHOS: { x: number; z: number }[] = (() => {
   return out;
 })();
 
-/** Bancos da praça (onde alguém tira um cochilo). */
-export const BANCOS_PRACA: { x: number; z: number; yaw: number }[] = [
-  { x: 15.5, z: 12.6, yaw: Math.PI / 2 },
-  { x: 21.5, z: 12.6, yaw: Math.PI / 2 },
-  { x: 20.5, z: 25.8, yaw: Math.PI / 2 },
-  { x: 11.4, z: 17.5, yaw: 0 },
-  { x: 23.2, z: 17.5, yaw: 0 },
-];
+/** Bancos da praça (onde alguém tira um cochilo): de costas para o encosto, como no Bairro.ts. */
+export const BANCOS_PRACA: { x: number; z: number; yaw: number }[] = (
+  [
+    [15.5, 12.6, 0],
+    [21.5, 12.6, 0],
+    [20.5, 25.8, Math.PI],
+    [11.4, 17.5, Math.PI / 2],
+    [23.2, 17.5, -Math.PI / 2],
+  ] as const
+).map(([x, z, yaw]) => ({ x: x + Math.sin(yaw) * 0.08, z: z + Math.cos(yaw) * 0.08, yaw }));
 
 /** Cadeiras dos fregueses na área externa do bar. */
 export const CADEIRAS_FREGUESES: { x: number; z: number; yaw: number }[] = [
@@ -457,7 +460,8 @@ export class Expediente {
     let md = raio;
     for (const tf of this.tarefas) {
       if (tf.tipo !== tipo) continue;
-      const p = tf.jogador ? pessoas.find((x) => x.id === tf.jogador) : this.npcs[this.idx(tf.npcs[0])];
+      // confusão: vale o ponto do bate-boca (um dos dois pode ainda estar chegando)
+      const p = tf.jogador ? pessoas.find((x) => x.id === tf.jogador) : tipo === 'confusao' ? undefined : this.npcs[this.idx(tf.npcs[0])];
       const x = p?.x ?? tf.x;
       const z = p?.z ?? tf.z;
       const d = Math.hypot(x - eu.x, z - eu.z);
@@ -585,12 +589,11 @@ export class Expediente {
           if (n.tipo === 'fregues' && garcons && n.t <= 0 && !this.tarefas.some((x) => x.npcs.includes(n.id))) {
             const item = PEDIDOS_GARCOM[Math.floor(this.r() * 3)];
             this.novaTarefa({ tipo: 'servir', emprego: 'garcom', x: n.x, z: n.z, item, npcs: [n.id], jogador: '', cliente: n.nome });
-            this.dizer(n, fala(this.r, 'pedido', { item: DEF_CONSUMIVEIS[item].nome.split(' ')[0].toLowerCase() }), 6);
+            this.dizer(n, fala(this.r, 'pedido', { item: COM_ARTIGO[item]! }), 6);
             this.g.radio('garcom', `🍺 ${n.nome} pediu ${DEF_CONSUMIVEIS[item].nome.toLowerCase()}.`);
           } else if (n.tipo === 'fregues' && n.t <= -40 && this.tarefas.some((x) => x.npcs.includes(n.id))) {
             n.t = 0;
-            const tf = this.tarefas.find((x) => x.npcs.includes(n.id))!;
-            this.dizer(n, fala(this.r, 'demora', { item: DEF_CONSUMIVEIS[tf.item as Consumivel].nome.split(' ')[0].toLowerCase() }));
+            this.dizer(n, fala(this.r, 'demora'));
           }
           break;
         case 'parado':
@@ -646,11 +649,11 @@ export class Expediente {
             if (n.estado === 'comprando' && d < 3) break; // espera um pouco
             n.estado = 'indoComprar';
             n.alvo = { x: pv.x + ((n.x - pv.x) / d) * 1.1, z: pv.z + ((n.z - pv.z) / d) * 1.1 };
-            this.andar(n, VEL.passo, dt);
+            this.andar(n, VEL.pressa, dt);
           } else if (n.estado === 'indoComprar') {
             n.estado = 'comprando';
             n.yaw = Math.atan2(pv.x - n.x, pv.z - n.z);
-            this.dizer(n, fala(this.r, 'compra', { produto: DEF_CONSUMIVEIS[n.quer as Consumivel].nome.split(' ')[0].toLowerCase() }), 8);
+            this.dizer(n, fala(this.r, 'compra', { produto: COM_ARTIGO[n.quer as Consumivel]! }), 8);
           }
           break;
         }
