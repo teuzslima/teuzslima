@@ -70,6 +70,13 @@ export const MSG = {
   mesa: 'mesa',
   /** servidor → quem está sentado: { mesa, seq, lugar, v } (a visão com a própria mão) */
   mesaVisao: 'mesa_visao',
+  // M5
+  /** cliente → servidor: { acao: 'ponto'|'pegar'|'mini'|'entregar'|'acalmar'|'acordar'|'fiscalizar'|'vender'|'comprar'|'licenca'|'pedir', ... } */
+  trabalho: 'trabalho',
+  /** servidor → dono: { emprego, xp, licencaAte, bandeja, mini, ganho, advertencias, bloqueadoAte, agora } */
+  trabPerfil: 'trab_perfil',
+  /** servidor → quem está de serviço: { emprego, texto } */
+  radio: 'radio',
 } as const;
 
 export const EMOTES = ['nenhum', 'acenar', 'dancar', 'brindar', 'sentar', 'deitar'] as const;

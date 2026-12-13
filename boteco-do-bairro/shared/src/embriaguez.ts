@@ -93,6 +93,13 @@ export function levarAgua(e: Embriaguez): boolean {
   return false;
 }
 
+/** A Guarda do Bairro chegou: acorda (com a mesma ressaca do balde, sem o banho). */
+export function acordarDaGuarda(e: Embriaguez): boolean {
+  if (e.apagado <= 0) return false;
+  acordar(e);
+  return true;
+}
+
 function acordar(e: Embriaguez): void {
   e.apagado = 0;
   e.teor = Math.min(e.teor, EMB.teorAoAcordar);

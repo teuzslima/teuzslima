@@ -41,6 +41,7 @@ import {
 import { EstadoBairro, Jogador, PropEstado } from './estado';
 import { Diversao } from './Diversao';
 import { MesasJogo, type CtxJogo } from './MesasJogo';
+import { Empregos } from './Empregos';
 import { tokenValido, type RegJogador, type Repo } from '../repo';
 
 /** Quem está jogando agora (em qualquer sala deste servidor): um perfil, uma aba. */
@@ -78,6 +79,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
   /** M4: sinuca, TV e jukebox. */
   diversao!: Diversao;
   jogos!: MesasJogo;
+  empregos!: Empregos;
 
   onCreate(opcoes: { sala?: string }): void {
     this.state.sala = normalizarSala(opcoes?.sala) ?? 'praca';
@@ -136,6 +138,26 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     this.onMessage(MSG.juke, (c, m) => this.diversao.aoJuke(c.sessionId, m));
     this.onMessage(MSG.hora, (c, m) => c.send(MSG.hora, { c: (m as { c?: unknown })?.c, s: Date.now() }));
     this.clock.setInterval(() => this.diversao.tique(), 1000);
+    // M5: empregos e NPCs
+    this.empregos = new Empregos(ctx, {
+      acordar: (id) => {
+        const j = this.state.jogadores.get(id);
+        const ex = this.extra.get(id);
+        if (!j || !ex) return;
+        this.aoAcordar(id, j);
+        this.espelharEmbriaguez(j, ex.reg);
+        this.salvar(ex);
+      },
+      salvarEmpregos: (id) => {
+        const ex = this.extra.get(id);
+        const s = this.empregos?.ex.salvavel(id);
+        if (!ex || !s) return;
+        ex.reg.empregos = s;
+        if (Date.now() - ex.ultimoSalvo > 3000) this.salvar(ex);
+      },
+    });
+    this.onMessage(MSG.trabalho, (c, m) => this.empregos.aoTrabalho(c.sessionId, m));
+    this.clock.setInterval(() => this.empregos.tique(), 250);
   }
 
   /** Recusa a mesma pessoa em duas abas (a carteira é uma só). */
@@ -181,6 +203,7 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     this.extra.set(client.sessionId, { ultimoMov: Date.now(), salto: null, ultimoBrinde: -1e9, ultimoChat: 0, reg, ultimoUso: 0, enrolando: false, ultimoSalvo: Date.now() });
     this.broadcast(MSG.aviso, { texto: `${j.nome} chegou no bairro` }, { except: client });
     this.enviarPerfil(client);
+    this.empregos.entrou(client.sessionId);
     if (mesada) this.responder(client, true, `Caiu a mesada do dia: ${formatarDinheiro(MESADA)}.`);
   }
 
@@ -188,12 +211,15 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
     const j = this.state.jogadores.get(client.sessionId);
     const ex = this.extra.get(client.sessionId);
     if (ex) {
+      const emp = this.empregos.ex.salvavel(client.sessionId);
+      if (emp) ex.reg.empregos = emp;
       BairroRoom.repo.salvar(ex.reg);
       ativos.delete(ex.reg.id);
     }
     if (j) this.soltarCarga(client.sessionId, j);
     this.diversao.saiu(client.sessionId);
     this.jogos.saiu(client.sessionId);
+    this.empregos.saiu(client.sessionId);
     this.state.jogadores.delete(client.sessionId);
     this.extra.delete(client.sessionId);
     // solta os props que ele estava simulando

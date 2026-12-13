@@ -14,7 +14,28 @@ export interface RegJogador {
   embriaguez: Embriaguez;
   criadoEm: number;
   ultimoLogin: number;
+  /** M5: XP por emprego e validade da licença de ambulante. */
+  empregos: Empregos;
 }
+
+export interface Empregos {
+  xp: Partial<Record<string, number>>;
+  licencaAte: number;
+}
+export function validarEmpregos(x: unknown): Empregos {
+  const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
+  const xp: Record<string, number> = {};
+  if (o.xp && typeof o.xp === 'object')
+    for (const [k, v] of Object.entries(o.xp as Record<string, unknown>)) if (['garcom', 'gcm', 'ambulante'].includes(k)) xp[k] = Math.max(0, Math.floor(Number(v) || 0));
+  return { xp, licencaAte: Math.max(0, Number(o.licencaAte) || 0) };
+}
+const lerJson = (s: unknown): unknown => {
+  try {
+    return JSON.parse(String(s ?? ''));
+  } catch {
+    return null;
+  }
+};
 
 export interface Transacao {
   id: number;
@@ -45,7 +66,7 @@ export const tokenValido = (t: unknown): t is string => typeof t === 'string' &&
 function novoRegistro(nome: string, aparencia: string): RegJogador {
   const p = novoPerfil();
   const agora = Date.now();
-  return { id: randomUUID(), nome, aparencia, carteira: p.carteira, bolsa: p.bolsa, embriaguez: novaEmbriaguez(), criadoEm: agora, ultimoLogin: agora };
+  return { id: randomUUID(), nome, aparencia, carteira: p.carteira, bolsa: p.bolsa, embriaguez: novaEmbriaguez(), criadoEm: agora, ultimoLogin: agora, empregos: { xp: {}, licencaAte: 0 } };
 }
 
 // ───────────── SQLite ─────────────
@@ -76,12 +97,15 @@ class SqliteRepo implements Repo {
         motivo TEXT NOT NULL, criado_em INTEGER NOT NULL);
       CREATE INDEX IF NOT EXISTS transacoes_de ON transacoes(de_id);
       CREATE INDEX IF NOT EXISTS transacoes_para ON transacoes(para_id);`);
+    // M5: coluna nova em bancos antigos
+    const cols = (db.prepare('PRAGMA table_info(players)').all() as { name: string }[]).map((c) => c.name);
+    if (!cols.includes('empregos')) db.exec(`ALTER TABLE players ADD COLUMN empregos TEXT NOT NULL DEFAULT '{}'`);
     this.q = {
       porToken: db.prepare('SELECT * FROM players WHERE token_hash = ?'),
       criar: db.prepare(
         'INSERT INTO players (id, token_hash, nome, aparencia, carteira_centavos, bolsa, embriaguez, criado_em, ultimo_login) VALUES (?,?,?,?,?,?,?,?,?)',
       ),
-      salvar: db.prepare('UPDATE players SET nome=?, aparencia=?, carteira_centavos=?, bolsa=?, embriaguez=?, ultimo_login=? WHERE id=?'),
+      salvar: db.prepare('UPDATE players SET nome=?, aparencia=?, carteira_centavos=?, bolsa=?, embriaguez=?, ultimo_login=?, empregos=? WHERE id=?'),
       transacao: db.prepare('INSERT INTO transacoes (de_id, para_id, valor_centavos, motivo, criado_em) VALUES (?,?,?,?,?)'),
       extrato: db.prepare('SELECT * FROM transacoes WHERE de_id = ? OR para_id = ? ORDER BY id DESC LIMIT ?'),
     };
@@ -98,6 +122,7 @@ class SqliteRepo implements Repo {
       embriaguez: validarEmbriaguez(JSON.parse(String(r.embriaguez))),
       criadoEm: Number(r.criado_em),
       ultimoLogin: Number(r.ultimo_login),
+      empregos: validarEmpregos(lerJson(r.empregos)),
     };
   }
   criar(token: string, nome: string, aparencia: string): RegJogador {
@@ -106,7 +131,7 @@ class SqliteRepo implements Repo {
     return j;
   }
   salvar(j: RegJogador): void {
-    this.q.salvar.run(j.nome, j.aparencia, Math.round(j.carteira), JSON.stringify(j.bolsa), JSON.stringify(j.embriaguez), j.ultimoLogin, j.id);
+    this.q.salvar.run(j.nome, j.aparencia, Math.round(j.carteira), JSON.stringify(j.bolsa), JSON.stringify(j.embriaguez), j.ultimoLogin, JSON.stringify(j.empregos), j.id);
   }
   transacao(de: string | null, para: string | null, valor: number, motivo: string): void {
     this.q.transacao.run(de, para, Math.round(valor), motivo.slice(0, 80), Date.now());
@@ -165,7 +190,7 @@ export class JsonRepo implements Repo {
     const r = this.dados.players.find((p) => p.tokenHash === h);
     if (!r) return null;
     const { tokenHash: _, ...j } = r;
-    return { ...j, bolsa: validarBolsa(j.bolsa), embriaguez: validarEmbriaguez(j.embriaguez) };
+    return { ...j, bolsa: validarBolsa(j.bolsa), embriaguez: validarEmbriaguez(j.embriaguez), empregos: validarEmpregos(j.empregos) };
   }
   criar(token: string, nome: string, aparencia: string): RegJogador {
     const j = novoRegistro(nome, aparencia);

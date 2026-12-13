@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
 import { matchMaker, type Server } from '@colyseus/core';
-import { CARTEIRA_INICIAL, JUKEBOX, LOJAS, MESAS_JOGO, MESAS_SINUCA, type InfoMesaJogo, MSG, MUSICAS, SALA, TAM_RAGDOLL, type Partida } from '@boteco/shared';
+import { CARTEIRA_INICIAL, EMPREGOS, PRECO_LICENCA, JUKEBOX, LOJAS, MESAS_JOGO, MESAS_SINUCA, type InfoMesaJogo, MSG, MUSICAS, SALA, TAM_RAGDOLL, type Partida } from '@boteco/shared';
 import { iniciarServidor } from '../servidor';
 import { JsonRepo } from '../repo';
 import type { BairroRoom } from '../rooms/BairroRoom';
@@ -445,5 +445,105 @@ describe('BairroRoom', () => {
     await espera(100);
     const info = JSON.parse(room.state.jogos.get(def.id)!.info) as InfoMesaJogo;
     expect(info.estado).toBe('livre');
+  });
+
+  it('M5: sala de 4 com empregos — um precisa do outro, e o XP fica salvo', async () => {
+    const tokens = ['tok-garcom-0123456789', 'tok-guarda-0123456789', 'tok-ambula-0123456789', 'tok-client-0123456789'];
+    const [g, q, v, c] = await Promise.all(['Gil', 'Quel', 'Vavá', 'Cida'].map((n, i) => entrar('emprego-1', n, tokens[i])));
+    const rs = [g, q, v, c];
+    const resps: Record<string, { ok: boolean; msg: string }[]> = {};
+    const radio: string[] = [];
+    let perfilG: { mini?: { tipo: string } | null; bandeja?: unknown; xp?: Record<string, number> } = {};
+    for (const r of rs) {
+      resps[r.sessionId] = [];
+      r.onMessage(MSG.resp, (m) => resps[r.sessionId].push(m));
+      r.onMessage(MSG.aviso, () => {});
+      r.onMessage(MSG.perfil, () => {});
+      r.onMessage(MSG.efeito, () => {});
+      r.onMessage(MSG.trabPerfil, (m) => {
+        if (r === g) perfilG = m;
+      });
+      r.onMessage(MSG.radio, (m) => radio.push(m.texto));
+    }
+    const room = sala(g);
+    const por = (r: Room, x: number, z: number) => {
+      const j = room.state.jogadores.get(r.sessionId)!;
+      j.x = x;
+      j.z = z;
+    };
+    const ultima = (r: Room) => resps[r.sessionId].at(-1);
+    // NPCs chegam no cliente
+    await espera(400);
+    expect(c.state.npcs.size).toBeGreaterThanOrEqual(10);
+    // cada um bate o ponto no seu lugar
+    por(g, EMPREGOS.garcom.ponto.x, EMPREGOS.garcom.ponto.z);
+    por(q, EMPREGOS.gcm.ponto.x, EMPREGOS.gcm.ponto.z);
+    por(v, EMPREGOS.gcm.ponto.x, EMPREGOS.gcm.ponto.z);
+    g.send(MSG.trabalho, { acao: 'ponto', emprego: 'garcom' });
+    q.send(MSG.trabalho, { acao: 'ponto', emprego: 'gcm' });
+    v.send(MSG.trabalho, { acao: 'licenca' });
+    await espera(200);
+    expect(room.perfilDe(v.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - PRECO_LICENCA);
+    por(v, EMPREGOS.ambulante.ponto.x, EMPREGOS.ambulante.ponto.z);
+    v.send(MSG.trabalho, { acao: 'ponto', emprego: 'ambulante' });
+    await espera(200);
+    expect(c.state.jogadores.get(g.sessionId).emprego).toBe('garcom');
+    expect(c.state.jogadores.get(q.sessionId).emprego).toBe('gcm');
+    expect(c.state.jogadores.get(v.sessionId).emprego).toBe('ambulante');
+    expect(c.state.jogadores.get(v.sessionId).licenca).toBe(true);
+    // a guarda confere a licença do ambulante
+    por(v, 20, 6);
+    por(q, 20.8, 6);
+    q.send(MSG.trabalho, { acao: 'fiscalizar', alvo: v.sessionId });
+    await espera(150);
+    expect(ultima(q)!.msg).toMatch(/em dia/);
+    // a cliente compra milho do carrinho (o ambulante fica com 60%)
+    por(c, 21, 6.4);
+    const antesV = room.perfilDe(v.sessionId)!.carteira;
+    c.send(MSG.trabalho, { acao: 'comprar', vendedor: v.sessionId, produto: 'milho' });
+    await espera(150);
+    expect(room.perfilDe(c.sessionId)!.bolsa.itens.milho).toBe(1);
+    expect(room.perfilDe(v.sessionId)!.carteira).toBe(antesV + 300);
+    // a cliente pede uma cerveja ao garçom, na mesa de fora
+    por(c, 15.5, -9.6);
+    c.send(MSG.trabalho, { acao: 'pedir', item: 'cerveja' });
+    await espera(150);
+    expect(radio.some((t) => t.includes('Cida'))).toBe(true);
+    const tarefas = JSON.parse(c.state.tarefas) as { tipo: string; jogador: string }[];
+    expect(tarefas.some((t) => t.tipo === 'servir' && t.jogador === c.sessionId)).toBe(true);
+    // garçom: balcão → copo → mesa
+    por(g, LOJAS.bar.balcao.x, LOJAS.bar.balcao.z);
+    // pega primeiro o pedido mais antigo; repete até ser o da Cida
+    for (let i = 0; i < 6; i++) {
+      g.send(MSG.trabalho, { acao: 'pegar' });
+      await espera(1000);
+      g.send(MSG.trabalho, { acao: 'mini', qualidade: 1 });
+      await espera(150);
+      const tf = (JSON.parse(c.state.tarefas) as { pega: string; jogador: string }[]).find((t) => t.pega === g.sessionId);
+      if (tf?.jogador === c.sessionId) break;
+      // era de um freguês NPC: entrega lá
+      const n = room.empregos.ex.npcs.find((x) => x.id === (room.empregos.ex.tarefas.find((t) => t.pega === g.sessionId)?.npcs[0] ?? -1));
+      if (n) por(g, n.x + 0.8, n.z);
+      g.send(MSG.trabalho, { acao: 'entregar' });
+      await espera(150);
+      por(g, LOJAS.bar.balcao.x, LOJAS.bar.balcao.z);
+    }
+    expect(perfilG.bandeja).toBeTruthy();
+    expect(c.state.jogadores.get(g.sessionId).bandeja).toBe('cerveja');
+    por(g, 16.3, -9.6);
+    const antesG = room.perfilDe(g.sessionId)!.carteira;
+    g.send(MSG.trabalho, { acao: 'entregar' });
+    await espera(200);
+    expect(room.perfilDe(c.sessionId)!.bolsa.itens.cerveja).toBe(1);
+    expect(room.perfilDe(g.sessionId)!.carteira).toBeGreaterThan(antesG);
+    const xp = perfilG.xp!.garcom;
+    expect(xp).toBeGreaterThan(0);
+    // o garçom vai pra casa e volta: XP salvo
+    await g.leave();
+    await espera(200);
+    const g2 = await entrar('emprego-1', 'Gil', tokens[0]);
+    await espera(200);
+    expect(room.empregos.ex.trab.get(g2.sessionId)!.xp.garcom).toBe(xp);
+    await Promise.all([g2.leave(), q.leave(), v.leave(), c.leave()]);
   });
 });

@@ -31,6 +31,10 @@ export const Jogador = schema(
     apagado: t.boolean().default(false),
     carregadoPor: t.string().default(''),
     carregando: t.string().default(''),
+    // M5: emprego de serviço ('' = folga), o que leva na bandeja e se o carrinho tem licença
+    emprego: t.string().default(''),
+    bandeja: t.string().default(''),
+    licenca: t.boolean().default(false),
   },
   'Jogador',
 );
@@ -87,6 +91,24 @@ export const MesaJogoEstado = schema(
 );
 export type MesaJogoEstado = InstanceType<typeof MesaJogoEstado>;
 
+/** NPC do bairro (M5): a simulação roda no servidor; o cliente interpola. */
+export const NpcEstado = schema(
+  {
+    nome: t.string().default(''),
+    seed: t.uint32().default(0),
+    tipo: t.string().default('passante'),
+    x: t.float32().default(0),
+    z: t.float32().default(0),
+    yaw: t.float32().default(0),
+    estado: t.string().default('parado'),
+    fala: t.string().default(''),
+    quer: t.string().default(''),
+    vendedor: t.string().default(''),
+  },
+  'NpcEstado',
+);
+export type NpcEstado = InstanceType<typeof NpcEstado>;
+
 export const EstadoBairro = schema(
   {
     jogadores: t.map(Jogador),
@@ -104,6 +126,10 @@ export const EstadoBairro = schema(
     juke: t.string().default('{"tocando":null,"fila":[]}'),
     // jogos de mesa
     jogos: t.map(MesaJogoEstado),
+    // M5
+    npcs: t.map(NpcEstado),
+    /** Quadro de tarefas (JSON de Tarefa[]). */
+    tarefas: t.string().default('[]'),
   },
   'EstadoBairro',
 );
