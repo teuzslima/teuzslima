@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { MESA, lerQuadro, type Bolas, type EventoSinuca, type MesaId } from '@boteco/shared';
+import { CACAPAS, MESA, lerQuadro, type Bolas, type EventoSinuca, type MesaId } from '@boteco/shared';
 
 const CORES = ['#fffdf5', '#f5c518', '#1f5fbf', '#d62828', '#6a3fb5', '#f77f00', '#2b9348', '#7a1c1c', '#111111'];
 
@@ -49,6 +49,75 @@ function texturaBola(n: number): THREE.CanvasTexture {
 let texturas: THREE.CanvasTexture[] | null = null;
 
 /**
+ * Tabelas de borracha, moldura de madeira, as 6 caçapas e os diamantes de mira.
+ * No espaço da mesa: x ao longo do comprimento, z na largura, y = 0 no centro das bolas (o pano fica em −raio).
+ */
+function acabamento(corMadeira: string): THREE.Group {
+  const g = new THREE.Group();
+  const pano = -MESA.raio;
+  const C = MESA.comp / 2;
+  const L = MESA.larg / 2;
+  const borracha = new THREE.MeshStandardMaterial({ color: '#17663a', roughness: 0.9 });
+  const madeira = new THREE.MeshStandardMaterial({ color: corMadeira, roughness: 0.45 });
+  const preto = new THREE.MeshStandardMaterial({ color: '#050505', roughness: 1 });
+  const couro = new THREE.MeshStandardMaterial({ color: '#2a1a10', roughness: 0.6, metalness: 0.2 });
+  const marfim = new THREE.MeshStandardMaterial({ color: '#f4ecd2', roughness: 0.4 });
+  const box = (w: number, h: number, d: number, m: THREE.Material, x: number, y: number, z: number) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+    b.position.set(x, y, z);
+    b.castShadow = b.receiveShadow = true;
+    g.add(b);
+  };
+  const hT = 0.042; // altura da tabela acima do pano (um pouco mais que o raio da bola)
+  const eT = 0.045; // espessura da tabela
+  const vao = 0.085; // folga da boca da caçapa
+  // tabelas compridas (duas de cada lado, cortadas na caçapa do meio)
+  for (const sz of [-1, 1])
+    for (const sx of [-1, 1]) {
+      const x0 = sx < 0 ? -C + vao : vao * 0.8;
+      const x1 = sx < 0 ? -vao * 0.8 : C - vao;
+      box(x1 - x0, hT, eT, borracha, (x0 + x1) / 2, pano + hT / 2, sz * (L + eT / 2));
+    }
+  // tabelas das cabeceiras
+  for (const sx of [-1, 1]) box(eT, hT, 2 * (L - vao), borracha, sx * (C + eT / 2), pano + hT / 2, 0);
+  // moldura de madeira por fora das tabelas
+  const lM = 0.13;
+  const hM = hT + 0.012;
+  for (const sz of [-1, 1]) box(2 * (C + eT + lM), hM, lM, madeira, 0, pano + hM / 2, sz * (L + eT + lM / 2));
+  for (const sx of [-1, 1]) box(lM, hM, 2 * (L + eT), madeira, sx * (C + eT + lM / 2), pano + hM / 2, 0);
+  // caçapas: boca preta funda + aro de couro por cima da moldura
+  const rBoca = MESA.cacapa + 0.006;
+  for (const [cx, cz] of CACAPAS) {
+    const boca = new THREE.Mesh(new THREE.CylinderGeometry(rBoca, rBoca * 0.85, hM + 0.06, 20), preto);
+    boca.position.set(cx, pano + hM / 2 - 0.03 + 0.001, cz);
+    g.add(boca);
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(rBoca + 0.008, 0.012, 8, 24), couro);
+    aro.rotation.x = Math.PI / 2;
+    aro.position.set(cx, pano + hM + 0.002, cz);
+    aro.castShadow = true;
+    g.add(aro);
+    // rede/cesto embaixo da mesa
+    const cesto = new THREE.Mesh(new THREE.SphereGeometry(rBoca * 0.95, 12, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), couro);
+    cesto.position.set(cx, pano - 0.07, cz);
+    g.add(cesto);
+  }
+  // diamantes de mira na moldura
+  const dGeo = new THREE.CircleGeometry(0.011, 4);
+  const yD = pano + hM + 0.001;
+  const dia = (x: number, z: number) => {
+    const d = new THREE.Mesh(dGeo, marfim);
+    d.rotation.x = -Math.PI / 2;
+    d.position.set(x, yD, z);
+    g.add(d);
+  };
+  const zM = L + eT + lM / 2;
+  const xM = C + eT + lM / 2;
+  for (const k of [1, 2, 3, 5, 6, 7]) for (const sz of [-1, 1]) dia(-C + (k * 2 * C) / 8, sz * zM);
+  for (const k of [1, 2, 3]) for (const sx of [-1, 1]) dia(sx * xM, -L + (k * 2 * L) / 4);
+  return g;
+}
+
+/**
  * Bolas, taco e mira de uma mesa. Coordenadas da mesa (x ao longo do comprimento, z na largura)
  * viram mundo somando o centro da mesa (a mesa fica alinhada com o eixo X).
  */
@@ -63,6 +132,8 @@ export class MesaSinuca3D {
   private fantasma: THREE.Mesh;
   private anim: { quadros: number[][]; eventos: EventoSinuca[]; t: number; ev: number; fim: () => void } | null = null;
   private ultimo: Bolas = [];
+  /** Bolas que acabaram de cair: escorregam até a boca da caçapa e afundam. */
+  private caindo = new Map<number, { x: number; z: number; cx: number; cz: number; t: number }>();
   /** Som de um evento (o Game decide o volume pela distância). */
   aoSom: (tipo: EventoSinuca['tipo'], forca: number, pos: THREE.Vector3) => void = () => {};
 
@@ -86,6 +157,7 @@ export class MesaSinuca3D {
       this.grupo.add(b);
       this.bolas.push(b);
     }
+    this.grupo.add(acabamento(id === 'xe' ? '#e8590c' : '#6b3e26'));
     // taco: madeira clara com ponteira azul e cabo escuro
     this.taco = new THREE.Group();
     const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.007, 0.014, 1.45, 10), new THREE.MeshStandardMaterial({ color: '#d9a066', roughness: 0.5 }));
@@ -132,9 +204,19 @@ export class MesaSinuca3D {
     for (let i = 0; i < 16; i++) {
       const m = this.bolas[i];
       const p = b[i];
-      m.visible = !!p;
-      if (!p) continue;
       const antes = this.ultimo[i];
+      if (!p) {
+        if (antes && dt > 0 && !this.caindo.has(i)) {
+          // vai para a caçapa mais perto
+          let melhor = CACAPAS[0];
+          for (const c of CACAPAS) if (Math.hypot(c[0] - antes[0], c[1] - antes[1]) < Math.hypot(melhor[0] - antes[0], melhor[1] - antes[1])) melhor = c;
+          this.caindo.set(i, { x: antes[0], z: antes[1], cx: melhor[0], cz: melhor[1], t: 0 });
+        }
+        m.visible = this.caindo.has(i);
+        continue;
+      }
+      this.caindo.delete(i);
+      m.visible = true;
       if (antes && dt > 0) {
         // rola: gira em volta do eixo perpendicular ao movimento
         const dx = p[0] - antes[0];
@@ -159,6 +241,16 @@ export class MesaSinuca3D {
   }
 
   update(dt: number): void {
+    for (const [i, c] of this.caindo) {
+      c.t += dt;
+      const m = this.bolas[i];
+      const k = Math.min(1, c.t / 0.12);
+      m.position.set(c.x + (c.cx - c.x) * k, -Math.max(0, c.t - 0.08) * 0.9, c.z + (c.cz - c.z) * k);
+      if (c.t > 0.35) {
+        m.visible = false;
+        this.caindo.delete(i);
+      }
+    }
     const a = this.anim;
     if (!a) return;
     a.t += dt;
