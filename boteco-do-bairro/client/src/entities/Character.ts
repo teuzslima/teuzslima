@@ -10,13 +10,14 @@ export { aparenciaAleatoria, type Aparencia };
 const std = (c: string | THREE.Color, rough = 0.5) => new THREE.MeshStandardMaterial({ color: c, roughness: rough });
 
 function capsula(raio: number, meia: number, m: THREE.Material): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(raio, meia * 2, 6, 14), m);
+  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(raio, meia * 2, 4, 12), m);
   mesh.castShadow = true;
   return mesh;
 }
 function esfera(r: number, m: THREE.Material, seg = 20): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), m);
-  mesh.castShadow = true;
+  // detalhes pequenos (olhos, nariz, botões) não precisam desenhar no mapa de sombra
+  mesh.castShadow = r > 0.06;
   return mesh;
 }
 function anel(rTopo: number, rBase: number, h: number, m: THREE.Material, y: number): THREE.Mesh {
@@ -27,7 +28,7 @@ function anel(rTopo: number, rBase: number, h: number, m: THREE.Material, y: num
 }
 /** Calota esférica (cabelo, boné) com o eixo inclinado para trás. */
 function calota(R: number, abertura: number, inclinacao: number, m: THREE.Material): THREE.Mesh {
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(R, 28, 14, 0, Math.PI * 2, 0, abertura), m);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(R, 22, 10, 0, Math.PI * 2, 0, abertura), m);
   mesh.rotation.x = -inclinacao;
   mesh.castShadow = true;
   return mesh;
@@ -262,7 +263,7 @@ export class Character {
   private montarCabeca(a: Aparencia, m: Record<string, THREE.Material>) {
     const r = PARTES.cabeca.raio;
     const cab = this.partes.cabeca;
-    cab.add(esfera(r, m.pele, 32));
+    cab.add(esfera(r, m.pele, 26));
     // olhos de vinil com brilho
     for (const s of [1, -1]) {
       const olho = esfera(0.054, m.preto, 14);

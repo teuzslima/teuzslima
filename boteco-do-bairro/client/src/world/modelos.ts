@@ -12,20 +12,20 @@ const FONTE = '"Baloo 2", "Nunito", "Arial Rounded MT Bold", system-ui, sans-ser
 
 function rbox(w: number, h: number, d: number, raio: number, m: THREE.Material, x = 0, y = 0, z = 0): THREE.Mesh {
   const r = Math.min(raio, w / 2 - 1e-3, h / 2 - 1e-3, d / 2 - 1e-3);
-  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, 3, r), m);
+  const mesh = new THREE.Mesh(new RoundedBoxGeometry(w, h, d, r < 0.015 ? 1 : 2, r), m);
   mesh.position.set(x, y, z);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
 
-function tubo(pontos: [number, number, number][], raio: number, m: THREE.Material, seg = 24): THREE.Mesh {
+function tubo(pontos: [number, number, number][], raio: number, m: THREE.Material, seg = 14): THREE.Mesh {
   const curva = new THREE.CatmullRomCurve3(pontos.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
-  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curva, seg, raio, 8, false), m);
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curva, seg, raio, 6, false), m);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;
 }
 
-function torno(perfil: [number, number][], m: THREE.Material, seg = 16): THREE.Mesh {
+function torno(perfil: [number, number][], m: THREE.Material, seg = 12): THREE.Mesh {
   const mesh = new THREE.Mesh(new THREE.LatheGeometry(perfil.map(([r, y]) => new THREE.Vector2(r, y)), seg), m);
   mesh.castShadow = mesh.receiveShadow = true;
   return mesh;

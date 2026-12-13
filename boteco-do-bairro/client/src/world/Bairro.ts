@@ -63,9 +63,15 @@ function paraMundo(f: Fachada, lx: number, lz: number): [number, number] {
  * Monta o bairro inteiro a partir do layout compartilhado: chão, ruas, prédios, praça,
  * postes com fios, muros pichados e colisores estáticos.
  */
+/** Quantas PointLights reais existem (o resto do bairro usa emissive). */
+const LUZES_ATIVAS = 6;
+
 export class Bairro {
   readonly grupo = new THREE.Group();
-  private luzesRua: THREE.PointLight[] = [];
+  /** Poucas PointLights reais, emprestadas às fontes de luz mais perto do jogador. */
+  private slots: { luz: THREE.PointLight; fonte: number; proxima: number; peso: number }[] = [];
+  /** Todas as fontes de luz do bairro (postes, bar, posto...): só dados, sem custo no shader. */
+  private fontes: { pos: THREE.Vector3; cor: THREE.Color; int: number; dist: number; decay: number }[] = [];
   private postesPos: THREE.Vector3[] = [];
   private tempoLuz = 0;
   private fumaca: { s: THREE.Sprite; t: number }[] = [];
@@ -95,10 +101,62 @@ export class Bairro {
     this.torres();
     // Junta tudo que é estático (menos visuais que serão trocados por .glb)
     mesclarEstaticos(this.grupo, (o) => !!o.name && this.assets.tem(o.name));
-    for (let i = 0; i < 4; i++) {
-      const l = new THREE.PointLight('#ffb15e', 38, 17, 1.6);
-      scene.add(l);
-      this.luzesRua.push(l);
+    this.adotarLuzes();
+  }
+
+  /**
+   * Cada PointLight custa em todo pixel iluminado de todo material. Em vez de 18 luzes
+   * fixas, viram "fontes" e só LUZES_ATIVAS luzes reais vão para as mais próximas.
+   * O número de luzes nunca muda (mudar recompila todos os shaders e engasga).
+   */
+  private adotarLuzes(): void {
+    this.grupo.updateMatrixWorld(true);
+    const achadas: THREE.PointLight[] = [];
+    this.grupo.traverse((o) => {
+      if ((o as THREE.PointLight).isPointLight) achadas.push(o as THREE.PointLight);
+    });
+    for (const l of achadas) {
+      this.fontes.push({ pos: l.getWorldPosition(new THREE.Vector3()), cor: l.color.clone(), int: l.intensity, dist: l.distance, decay: l.decay });
+      l.removeFromParent();
+    }
+    for (const p of this.postesPos) this.fontes.push({ pos: p, cor: new THREE.Color('#ffb15e'), int: 38, dist: 17, decay: 1.6 });
+    for (let i = 0; i < LUZES_ATIVAS; i++) {
+      const luz = new THREE.PointLight('#ffffff', 0, 10, 1.5);
+      this.scene.add(luz);
+      this.slots.push({ luz, fonte: -1, proxima: -1, peso: 0 });
+    }
+  }
+
+  private distribuirLuzes(foco: THREE.Vector3): void {
+    const nota = this.fontes.map((f, i) => [f.pos.distanceTo(foco) - f.dist * 0.6, i] as const);
+    nota.sort((a, b) => a[0] - b[0]);
+    const top = new Set(nota.slice(0, this.slots.length).map((n) => n[1]));
+    const faltam = new Set(top);
+    for (const s of this.slots) faltam.delete(s.proxima);
+    const novas = [...faltam];
+    // slots cuja fonte saiu do top recebem as novas (apagam e reacendem no lugar novo)
+    for (const s of this.slots) if (!top.has(s.proxima) && novas.length) s.proxima = novas.shift()!;
+  }
+
+  private animarLuzes(dt: number): void {
+    for (const s of this.slots) {
+      if (s.fonte !== s.proxima) {
+        s.peso -= dt * 6;
+        if (s.peso <= 0) {
+          s.peso = 0;
+          s.fonte = s.proxima;
+        }
+      } else if (s.peso < 1) s.peso = Math.min(1, s.peso + dt * 4);
+      const f = this.fontes[s.fonte];
+      if (!f) {
+        s.luz.intensity = 0;
+        continue;
+      }
+      s.luz.position.copy(f.pos);
+      s.luz.color.copy(f.cor);
+      s.luz.distance = f.dist;
+      s.luz.decay = f.decay;
+      s.luz.intensity = f.int * s.peso;
     }
   }
 
@@ -1565,9 +1623,9 @@ export class Bairro {
     this.tempoLuz -= dt;
     if (this.tempoLuz <= 0) {
       this.tempoLuz = 0.3;
-      const ord = [...this.postesPos].sort((a, b) => a.distanceToSquared(foco) - b.distanceToSquared(foco));
-      this.luzesRua.forEach((l, i) => l.position.copy(ord[i]));
+      this.distribuirLuzes(foco);
     }
+    this.animarLuzes(dt);
     // fumaça do churrasquinho
     for (const f of this.fumaca) {
       f.t = (f.t + dt * 0.35) % 1;

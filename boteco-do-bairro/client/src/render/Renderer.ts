@@ -57,10 +57,18 @@ export class Renderer {
   private composer: EffectComposer;
   private vinheta: ShaderPass;
   private bloom: UnrealBloomPass;
+  /** Resolução adaptativa: cai quando o quadro passa de ~22 ms e volta quando sobra folga. */
+  private ratio: number;
+  private maxRatio: number;
+  private somaMs = 0;
+  private quadros = 0;
 
   constructor(container: HTMLElement) {
-    this.gl = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    // o composer desenha num alvo próprio: MSAA no canvas só gastaria memória e banda
+    this.gl = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+    this.maxRatio = Math.min(window.devicePixelRatio, 1.25);
+    this.ratio = this.maxRatio;
+    this.gl.setPixelRatio(this.ratio);
     this.gl.setSize(window.innerWidth, window.innerHeight);
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = THREE.PCFShadowMap;
@@ -92,6 +100,7 @@ export class Renderer {
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.gl.setSize(w, h);
+    this.composer.setPixelRatio(this.ratio);
     this.composer.setSize(w, h);
     this.bloom.resolution.set(w / 2, h / 2);
   }
@@ -104,7 +113,26 @@ export class Renderer {
     u.uEscuro.value = escuro;
   }
 
-  render(tempo: number): void {
+  /** Mede o tempo de quadro e ajusta a resolução interna (sem trocar shaders). */
+  private adaptar(dt: number): void {
+    if (dt <= 0 || dt > 0.5) return;
+    this.somaMs += dt * 1000;
+    this.quadros++;
+    if (this.somaMs < 2000) return;
+    const media = this.somaMs / this.quadros;
+    this.somaMs = 0;
+    this.quadros = 0;
+    let novo = this.ratio;
+    if (media > 22 && this.ratio > 0.6) novo = Math.max(0.6, this.ratio - 0.15);
+    else if (media < 13 && this.ratio < this.maxRatio) novo = Math.min(this.maxRatio, this.ratio + 0.15);
+    if (novo === this.ratio) return;
+    this.ratio = novo;
+    this.gl.setPixelRatio(novo);
+    this.resize();
+  }
+
+  render(tempo: number, dt = 0): void {
+    this.adaptar(dt);
     this.vinheta.uniforms.uTempo.value = tempo % 100;
     this.composer.render();
   }

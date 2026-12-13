@@ -734,7 +734,7 @@ export class Game {
     if (passos === 5) this.acumulador = 0;
 
     this.atualizarCorpo(dt);
-    this.player.update(dt);
+    this.player.update(dt, this.acumulador / PHYSICS_STEP);
     this.sincronizarRede(dt);
     this.props.update(dt);
     if (this.rede?.pronto) this.props.sincronizarRede(this.rede, dt);
@@ -789,6 +789,6 @@ export class Game {
     this.hud.forca(this.sinuca.forca);
     this.hud.atualizar(dt, this.relogio, dica, input.usandoGamepad);
     this.hud.bolsa(this.player.fumante.bolsa, this.player.fumante.fumo, this.economia.perfil.carteira, this.itemMao);
-    this.renderer.render(this.tempo);
+    this.renderer.render(this.tempo, dt);
   }
 }

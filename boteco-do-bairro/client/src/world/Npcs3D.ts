@@ -41,6 +41,9 @@ const lerpAng = (a: number, b: number, k: number) => {
  * Os moradores (NPCs) desenhados: bonecos do mesmo estilo dos jogadores, sem física (atravessáveis),
  * andando suavizados entre as fotos que chegam (4 por segundo).
  */
+/** Distância (m) a partir da qual o NPC some. */
+const LONGE = 45;
+
 export class Npcs3D {
   private bonecos = new Map<string, Boneco>();
   /** Quem acabou de falar algo novo (o Game põe no balão). */
@@ -82,7 +85,7 @@ export class Npcs3D {
       }
   }
 
-  update(dt: number): void {
+  update(dt: number, olho?: THREE.Vector3): void {
     for (const b of this.bonecos.values()) {
       const dx = b.alvo.x - b.pos.x;
       const dz = b.alvo.z - b.pos.z;
@@ -99,6 +102,10 @@ export class Npcs3D {
       const chao = alturaChao(b.pos.x, b.pos.z);
       b.pos.y = sentado ? chao + (b.estado === 'dormindo' ? 0.5 : ALTURA_SENTADO) : chao;
       b.yaw = lerpAng(b.yaw, d > 0.05 && !sentado ? Math.atan2(dx, dz) : b.alvo.yaw, Math.min(1, dt * 8));
+      // longe da câmera: nem desenha nem anima (cada boneco são dezenas de draw calls)
+      const longe = !!olho && b.pos.distanceToSquared(olho) > LONGE * LONGE;
+      b.char.grupo.visible = !longe;
+      if (longe) continue;
       const pr = b.pr;
       pr.t += dt;
       pr.andar = sentado ? 0 : Math.min(1, b.vel / 1.25);

@@ -70,6 +70,10 @@ export class Player {
   private pose = novaPose();
   private params: ParamsPose = { fase: 0, andar: 0, correr: 0, noAr: false, emote: 'nenhum', t: 0, empurrao: 0, balanco: 0 };
   private readonly pes = new THREE.Vector3();
+  /** Pés no passo de física anterior e a posição desenhada (interpolada entre os dois). */
+  private readonly pesAntes = new THREE.Vector3();
+  private readonly pesVisual = new THREE.Vector3();
+  private readonly _n = new THREE.Vector3();
   private readonly filtro = groups(GROUP.PLAYER, GROUP.WORLD | GROUP.FINO | GROUP.PROP | GROUP.PLAYER);
 
   constructor(
@@ -100,6 +104,8 @@ export class Player {
     this.ctrl.setApplyImpulsesToDynamicBodies(true);
     this.ctrl.setCharacterMass(70);
     this.pes.set(spawn.x, spawn.y, spawn.z);
+    this.pesAntes.copy(this.pes);
+    this.pesVisual.copy(this.pes);
     this.yaw = Math.PI; // nasce olhando para o bar (-Z)
   }
 
@@ -138,7 +144,7 @@ export class Player {
   foco(out: THREE.Vector3): THREE.Vector3 {
     if (this.ragdoll) return this.ragdoll.posTronco(out).add(new THREE.Vector3(0, 0.55, 0));
     if (this.naCarona) return out.copy(this.pes).add(new THREE.Vector3(0, 0.6, 0));
-    return out.copy(this.pes).add(new THREE.Vector3(0, 1.35, 0));
+    return out.copy(this.pesVisual).add(new THREE.Vector3(0, 1.35, 0));
   }
 
   posicaoPes(): THREE.Vector3 {
@@ -147,6 +153,7 @@ export class Player {
 
   /** Passo fixo da física. */
   fixedUpdate(dt: number, input: Input, camYaw: number): void {
+    this.pesAntes.copy(this.pes);
     this.cooldownTropeco = Math.max(0, this.cooldownTropeco - dt);
     // Nas costas de alguém: vai junto, deitado (sem física própria)
     if (this.carona) {
@@ -244,7 +251,7 @@ export class Player {
     }
     const alvoX = mv.x * vmax;
     const alvoZ = mv.z * vmax;
-    const acc = (this.noChao ? PLAYER.accel : PLAYER.accel * 0.35) * dt;
+    const acc = (this.noChao || this.tempoNoAr < 0.15 ? PLAYER.accel : PLAYER.accel * 0.35) * dt;
     const dx = alvoX - this.vel.x;
     const dz = alvoZ - this.vel.z;
     const dl = Math.hypot(dx, dz);
@@ -265,17 +272,33 @@ export class Player {
     this.vel.y -= PLAYER.gravity * dt;
     const vyAntes = this.vel.y;
 
-    this.ctrl.computeColliderMovement(this.collider, { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, this.filtro);
+    // No chão, a gravidade não entra no movimento pedido: o snap-to-ground já cola o pé.
+    // (Empurrar para baixo um chão com contato a distância zero às vezes trava o passo inteiro.)
+    const dy = this.noChao && this.vel.y <= 0 ? 0 : this.vel.y * dt;
+    this.ctrl.computeColliderMovement(this.collider, { x: this.vel.x * dt, y: dy, z: this.vel.z * dt }, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS, this.filtro);
     const m = this.ctrl.computedMovement();
     const p = this.body.translation();
     const novo = { x: p.x + m.x, y: p.y + m.y, z: p.z + m.z };
     this.body.setNextKinematicTranslation(novo);
     this.pes.set(novo.x, novo.y - ALTURA_CENTRO, novo.z);
 
-    // Bateu em parede: perde velocidade naquele eixo
-    if (dt > 0) {
-      if (Math.abs(m.x) < Math.abs(this.vel.x * dt) * 0.5) this.vel.x = m.x / dt;
-      if (Math.abs(m.z) < Math.abs(this.vel.z * dt) * 0.5) this.vel.z = m.z / dt;
+    // Bateu em parede: tira só a parte da velocidade que entra nela (desliza rente).
+    // Chão, degrau e emenda de colisor (normal para cima) não freiam nada.
+    for (let i = 0; i < this.ctrl.numComputedCollisions(); i++) {
+      const c = this.ctrl.computedCollision(i);
+      if (!c) continue;
+      const n = this._n.set(c.normal2.x, 0, c.normal2.z);
+      if (Math.abs(c.normal2.y) > 0.6 || n.lengthSq() < 1e-6) continue;
+      // contato na altura do pé é meio-fio/degrau: o autostep sobe, não é parede
+      if (c.witness2.y - (novo.y - ALTURA_CENTRO) < 0.36) continue;
+      n.normalize();
+      // a normal tem que apontar do obstáculo para o boneco (o sinal muda entre versões)
+      if ((novo.x - c.witness2.x) * n.x + (novo.z - c.witness2.z) * n.z < 0) n.negate();
+      const contra = this.vel.x * n.x + this.vel.z * n.z;
+      if (contra < 0) {
+        this.vel.x -= n.x * contra;
+        this.vel.z -= n.z * contra;
+      }
     }
 
     const estavaNoChao = this.noChao;
@@ -327,8 +350,11 @@ export class Player {
   }
 
   /** Atualização visual por frame. */
-  update(dt: number): void {
+  update(dt: number, alfa = 1): void {
     this.t += dt;
+    // a física roda a 60 Hz e a tela em outra taxa: desenha entre os dois últimos passos
+    if (this.pesAntes.distanceToSquared(this.pes) > 1) this.pesVisual.copy(this.pes);
+    else this.pesVisual.lerpVectors(this.pesAntes, this.pes, THREE.MathUtils.clamp(alfa, 0, 1));
     this.fumante.update(dt, this.ragdoll !== null);
     this.enrolarPose = THREE.MathUtils.lerp(this.enrolarPose, this.ocupado ? 1 : 0, 1 - Math.exp(-dt * 8));
     this.carregarPose = THREE.MathUtils.lerp(this.carregarPose, this.carregando ? 1 : 0, 1 - Math.exp(-dt * 6));
@@ -349,7 +375,7 @@ export class Player {
     const hv = Math.hypot(this.vel.x, this.vel.z);
     this.fase += dt * hv * 3.1;
     const g = this.char.grupo;
-    g.position.copy(this.pes);
+    g.position.copy(this.pesVisual);
     g.rotation.set(0, this.yaw, 0);
     const pr = this.params;
     pr.fase = this.fase;
@@ -462,6 +488,8 @@ export class Player {
     this.body.setTranslation({ x: p.x, y: p.y + ALTURA_CENTRO, z: p.z }, true);
     this.body.setNextKinematicTranslation({ x: p.x, y: p.y + ALTURA_CENTRO, z: p.z });
     this.pes.set(p.x, p.y, p.z);
+    this.pesAntes.copy(this.pes);
+    this.pesVisual.copy(this.pes);
     this.vel.set(0, 0, 0);
     this.noChao = false;
   }

@@ -292,7 +292,7 @@ export class Trabalho {
       this.rede.npcs?.forEach((n, id) => lista.push({ id, nome: n.nome, seed: n.seed, tipo: n.tipo, x: n.x, z: n.z, yaw: n.yaw, estado: n.estado, fala: n.fala }));
     }
     this.npcs.sincronizar(lista);
-    this.npcs.update(dt);
+    this.npcs.update(dt, cam.position);
     for (const f of this.npcs.falas.splice(0)) this.avisos.falar(`npc:${f.id}`, f.texto);
 
     // fardas e carrinhos de todo mundo
