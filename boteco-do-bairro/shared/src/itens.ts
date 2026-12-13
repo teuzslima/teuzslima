@@ -17,7 +17,7 @@ export function formatarDinheiro(centavos: number): string {
 }
 
 /** Itens que ficam na bolsa e se usam com V (bebe, come ou joga a água). */
-export const CONSUMIVEIS = ['cerveja', 'latinha', 'cachaca', 'refri', 'agua', 'espetinho', 'caldinho', 'amendoim', 'salgadinho'] as const;
+export const CONSUMIVEIS = ['cerveja', 'latinha', 'cachaca', 'refri', 'agua', 'espetinho', 'caldinho', 'amendoim', 'salgadinho', 'milho', 'pipoca', 'picole'] as const;
 export type Consumivel = (typeof CONSUMIVEIS)[number];
 /** Garrafa vazia: volta no balcão por uns trocados. */
 export const CASCO = 'casco';
@@ -49,6 +49,10 @@ export const DEF_CONSUMIVEIS: Record<Consumivel, DefConsumivel> = {
   caldinho: { id: 'caldinho', nome: 'Caldinho de feijão', icone: '🍲', tipo: 'comida', alcool: 0, comida: 0.5, agua: false, casco: false, tempo: 2 },
   amendoim: { id: 'amendoim', nome: 'Amendoim torrado', icone: '🥜', tipo: 'comida', alcool: 0, comida: 0.2, agua: false, casco: false, tempo: 1.4 },
   salgadinho: { id: 'salgadinho', nome: 'Salgadinho de milho', icone: '🍿', tipo: 'comida', alcool: 0, comida: 0.25, agua: false, casco: false, tempo: 1.4 },
+  // do carrinho do ambulante (M5)
+  milho: { id: 'milho', nome: 'Milho verde na manteiga', icone: '🌽', tipo: 'comida', alcool: 0, comida: 0.4, agua: false, casco: false, tempo: 2 },
+  pipoca: { id: 'pipoca', nome: 'Pipoca doce', icone: '🥡', tipo: 'comida', alcool: 0, comida: 0.2, agua: false, casco: false, tempo: 1.6 },
+  picole: { id: 'picole', nome: 'Picolé de cajá', icone: '🍡', tipo: 'comida', alcool: 0, comida: 0.1, agua: true, casco: false, tempo: 1.6 },
 };
 
 export function ehConsumivel(x: unknown): x is Consumivel {
