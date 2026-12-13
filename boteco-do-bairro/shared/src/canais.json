@@ -1,0 +1,37 @@
+{
+  "canais": [
+    {
+      "id": "esporte",
+      "nome": "Canal 7 Esporte",
+      "midias": [
+        { "id": "taca-1", "titulo": "Taça do Bairro ao vivo", "tipo": "futebol", "dur": 900 },
+        { "id": "mesa-redonda", "titulo": "Resenha da Taça", "tipo": "jornal", "dur": 240 }
+      ]
+    },
+    {
+      "id": "novela",
+      "nome": "TV Farol",
+      "midias": [
+        { "id": "amor-de-caju-12", "titulo": "Amor de Caju · capítulo 12", "tipo": "novela", "dur": 420 },
+        { "id": "intervalo-1", "titulo": "Intervalo comercial", "tipo": "comercial", "dur": 90 },
+        { "id": "amor-de-caju-13", "titulo": "Amor de Caju · capítulo 13", "tipo": "novela", "dur": 420 }
+      ]
+    },
+    {
+      "id": "clipes",
+      "nome": "Farol Music",
+      "midias": [
+        { "id": "clipe-forro", "titulo": "Clipes de forró", "tipo": "clipe", "dur": 300 },
+        { "id": "clipe-brega", "titulo": "Brega romântico", "tipo": "clipe", "dur": 300 }
+      ]
+    },
+    {
+      "id": "jornal",
+      "nome": "Jornal da Farolândia",
+      "midias": [
+        { "id": "jornal-noite", "titulo": "Jornal da noite", "tipo": "jornal", "dur": 360 },
+        { "id": "previsao", "titulo": "Previsão do tempo", "tipo": "tempo", "dur": 90 }
+      ]
+    }
+  ]
+}

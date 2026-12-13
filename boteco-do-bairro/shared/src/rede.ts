@@ -56,6 +56,15 @@ export const MSG = {
   resp: 'resp',
   /** servidor → todos: algo visível aconteceu { tipo, id, de? } */
   efeito: 'efeito',
+  // M4 — sinuca, TV e jukebox
+  /** cliente → servidor: { acao: 'desafiar'|'aceitar'|'desistir'|'tacada', mesa, ... } */
+  sinuca: 'sinuca',
+  /** servidor → todos: trajetória de uma tacada { mesa, seq, quadros, eventos, lance } */
+  tacada: 'tacada',
+  tv: 'tv',
+  juke: 'juke',
+  /** cliente → servidor { c }, servidor → cliente { c, s }: acerta o relógio (TV e jukebox) */
+  hora: 'hora',
 } as const;
 
 export const EMOTES = ['nenhum', 'acenar', 'dancar', 'brindar', 'sentar', 'deitar'] as const;

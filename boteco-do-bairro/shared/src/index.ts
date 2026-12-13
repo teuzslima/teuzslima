@@ -7,3 +7,6 @@ export * from './rede';
 export * from './itens';
 export * from './economia';
 export * from './embriaguez';
+export * from './sinuca';
+export * from './tv';
+export * from './jukebox';
