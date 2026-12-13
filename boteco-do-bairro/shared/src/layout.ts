@@ -149,12 +149,11 @@ export const PROPS: PropSpawn[] = (() => {
   const add = (tipo: TipoProp, x: number, z: number, rotY = r() * Math.PI * 2, tombado?: PropSpawn['tombado']) =>
     out.push({ tipo, x, z, y: alturaChao(x, z), rotY, tombado });
 
-  // Mesas de plástico com cadeiras na área externa do bar
+  // Mesas de plástico com cadeiras na área externa do bar (a de x=19.5 virou a mesa do truco)
   for (const [mx, mz] of [
     [11.5, -9],
     [15.5, -9],
-    [19.5, -9],
-    [23, -9],
+    [23.4, -9],
   ]) {
     add('mesa_plastico', mx, mz, 0);
     add('cadeira_plastico', mx - 0.85, mz, Math.PI / 2);

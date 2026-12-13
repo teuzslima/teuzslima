@@ -23,6 +23,8 @@ const TECLAS: Record<string, Acao> = {
 const BOTOES: Record<number, Acao> = { 0: 'pular', 1: 'cair', 2: 'empurrar', 3: 'dancar', 4: 'acenar', 5: 'brindar', 8: 'comprar', 9: 'item', 11: 'usar', 12: 'fumar', 13: 'enrolar', 14: 'sentar', 15: 'deitar' };
 
 export class Input {
+  /** Sentado numa mesa de jogo: o clique é para a interface, não trava o mouse. */
+  semTrava = false;
   private teclas = new Set<string>();
   private pendentes = new Set<Acao>();
   private botoesAntes: boolean[] = [];
@@ -60,7 +62,7 @@ export class Input {
     window.addEventListener('keyup', (e) => this.teclas.delete(e.code));
     window.addEventListener('blur', () => this.teclas.clear());
     alvo.addEventListener('click', () => {
-      if (document.pointerLockElement !== alvo) alvo.requestPointerLock?.();
+      if (!this.semTrava && document.pointerLockElement !== alvo) alvo.requestPointerLock?.();
     });
     document.addEventListener('mousemove', (e) => {
       if (document.pointerLockElement === alvo) {

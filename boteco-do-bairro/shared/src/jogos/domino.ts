@@ -17,6 +17,8 @@ export interface Domino {
   maos: Pedra[][];
   /** Pedras na mesa, da ponta esquerda para a direita (já viradas para encaixar). */
   linha: Pedra[];
+  /** Quantas pedras entraram pela esquerda (a primeira pedra é linha[nEsq]). */
+  nEsq: number;
   vez: number;
   passes: number;
   /** Quem começa a próxima mão. */
@@ -32,7 +34,7 @@ const timeDe = (l: number): 0 | 1 => (l % 2) as 0 | 1;
 const soma = (m: Pedra[]) => m.reduce((s, p) => s + p[0] + p[1], 0);
 
 export function novoDomino(seed: number): Domino {
-  const e: Domino = { pontos: [0, 0], nMao: 0, maos: [], linha: [], vez: 0, passes: 0, saida: -1, vencedor: null, lance: '', seed };
+  const e: Domino = { pontos: [0, 0], nMao: 0, maos: [], linha: [], nEsq: 0, vez: 0, passes: 0, saida: -1, vencedor: null, lance: '', seed };
   darPedras(e);
   return e;
 }
@@ -48,6 +50,7 @@ function darPedras(e: Domino): void {
   }
   e.maos = [0, 1, 2, 3].map((k) => todas.slice(k * 7, k * 7 + 7));
   e.linha = [];
+  e.nEsq = 0;
   e.passes = 0;
   if (e.saida < 0) {
     e.vez = e.maos.findIndex((m) => m.some((p) => p[0] === 6 && p[1] === 6));
@@ -98,7 +101,10 @@ export function aplicarDomino(e: Domino, lugar: number, a: AcaoDomino, nomes: st
   const pd = e.maos[lugar].splice(a.i, 1)[0];
   const p = pontas(e);
   if (!p) e.linha.push([pd[0], pd[1]]);
-  else if (a.lado === 'esq') e.linha.unshift(pd[1] === p[0] ? [pd[0], pd[1]] : [pd[1], pd[0]]);
+  else if (a.lado === 'esq') {
+    e.linha.unshift(pd[1] === p[0] ? [pd[0], pd[1]] : [pd[1], pd[0]]);
+    e.nEsq++;
+  }
   else e.linha.push(pd[0] === p[1] ? [pd[0], pd[1]] : [pd[1], pd[0]]);
   e.passes = 0;
   e.lance = `${quem} jogou ${nome(pd)}.`;
@@ -142,6 +148,7 @@ function fecharMao(e: Domino, bateu: number | null, nomes: string[]): null {
 export interface VisaoDomino {
   pontos: [number, number];
   linha: Pedra[];
+  nEsq: number;
   maos: (Pedra[] | number)[];
   vez: number | null;
   vencedor: 0 | 1 | null;
@@ -153,6 +160,7 @@ export function visaoDomino(e: Domino, lugar: number | null): VisaoDomino {
   return {
     pontos: [e.pontos[0], e.pontos[1]],
     linha: e.linha.map((p) => [p[0], p[1]]),
+    nEsq: e.nEsq,
     maos: e.maos.map((m, k) => (k === lugar ? m.map((p) => [p[0], p[1]] as Pedra) : m.length)),
     vez: vezDomino(e),
     vencedor: e.vencedor,

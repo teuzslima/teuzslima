@@ -97,9 +97,9 @@ function lugaresEmVolta(x: number, z: number, n: number, dist: number): Lugar[] 
 }
 
 export const MESAS_JOGO: MesaJogoDef[] = [
-  { id: 'truco_bar', tipo: 'truco', nome: 'Mesa do truco', x: 19.5, z: -9, y: CALCADA_ALTURA, alturaTampo: 0.72, lugares: lugaresEmVolta(19.5, -9, 4, 0.78) },
-  { id: 'domino_praca', tipo: 'domino', nome: 'Mesa do dominó', x: 24.2, z: 22.6, y: CALCADA_ALTURA, alturaTampo: 0.72, lugares: lugaresEmVolta(24.2, 22.6, 4, 0.78) },
-  { id: 'damas_praca', tipo: 'damas', nome: 'Mesa de damas', x: 18.6, z: 16.2, y: CALCADA_ALTURA, alturaTampo: 0.78, lugares: lugaresEmVolta(18.6, 16.2, 2, 0.72) },
+  { id: 'truco_bar', tipo: 'truco', nome: 'Mesa do truco', x: 19.5, z: -9, y: CALCADA_ALTURA, alturaTampo: 0.72, lugares: lugaresEmVolta(19.5, -9, 4, 1.0) },
+  { id: 'domino_praca', tipo: 'domino', nome: 'Mesa do dominó', x: 24.2, z: 22.6, y: CALCADA_ALTURA, alturaTampo: 0.72, lugares: lugaresEmVolta(24.2, 22.6, 4, 1.0) },
+  { id: 'damas_praca', tipo: 'damas', nome: 'Mesa de damas', x: 18.6, z: 16.2, y: CALCADA_ALTURA, alturaTampo: 0.78, lugares: lugaresEmVolta(18.6, 16.2, 2, 0.78) },
 ];
 
 export const mesaJogo = (id: string): MesaJogoDef | undefined => MESAS_JOGO.find((m) => m.id === id);

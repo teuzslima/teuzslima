@@ -45,6 +45,9 @@ export class Player {
   /** Onde fica deitado quando está nas costas de alguém (null = no chão). */
   carona: { pos: THREE.Vector3; yaw: number } | null = null;
   private naCarona = false;
+  /** Sentado numa cadeira de mesa de jogo: `pos` = onde ficam os pés do boneco (já na altura do assento). */
+  sentado: { pos: THREE.Vector3; yaw: number } | null = null;
+  private naCadeira = false;
   private beberT = -1;
   private carregarPose = 0;
   private cambaleioT = 0;
@@ -155,6 +158,20 @@ export class Player {
       return;
     }
     if (this.naCarona) this.descerDasCostas();
+    if (this.sentado && !this.ragdoll && !this.apagado) {
+      if (!this.naCadeira) {
+        this.collider.setEnabled(false);
+        this.naCadeira = true;
+        this.vel.set(0, 0, 0);
+        this.beberT = -1;
+      }
+      this.pes.copy(this.sentado.pos);
+      this.yaw = this.sentado.yaw;
+      this.emote = 'sentar';
+      this.body.setNextKinematicTranslation({ x: this.pes.x, y: this.pes.y + ALTURA_CENTRO, z: this.pes.z });
+      return;
+    }
+    if (this.naCadeira) this.levantarDaCadeira();
     if (this.apagado && !this.ragdoll) {
       tocar('pancada', 0.6);
       this.cair(this.frente().multiplyScalar(1.5).setY(1), new THREE.Vector3(Math.random() * 2, 0, Math.random() * 2));
@@ -346,7 +363,8 @@ export class Player {
     pr.balanco = Math.sin(this.t * 1.3) * 0.035 + Math.sin(this.t * 1.7) * 0.22 * this.bebado;
     pr.fumar = this.fumante.fumar;
     pr.tosse = this.fumante.tosse;
-    pr.enrolar = this.enrolarPose;
+    // sentado na mesa de jogo: as duas mãos na frente, segurando as cartas
+    pr.enrolar = this.naCadeira ? 0.55 : this.enrolarPose;
     pr.beber = this.beber;
     pr.carregar = this.carregarPose;
     this.char.itemMao = this.carregando ? '' : this.itemMao;
@@ -378,6 +396,26 @@ export class Player {
     this.naCarona = true;
     this.beberT = -1;
     this.vel.set(0, 0, 0);
+  }
+
+  /** Levanta da cadeira: dá um passo para trás (longe da mesa) e volta a ter corpo. */
+  private levantarDaCadeira(): void {
+    this.naCadeira = false;
+    this.sentado = null;
+    this.emote = 'nenhum';
+    if (this.ragdoll) return; // derrubaram da cadeira: o ragdoll cuida do resto
+    const f = this.frente();
+    const x = this.pes.x - f.x * 0.75;
+    const z = this.pes.z - f.z * 0.75;
+    const hit = this.fisica.raycastWorld(x, this.pes.y + 1, z, 0, -1, 0, 4);
+    const chao = hit !== null ? this.pes.y + 1 - hit : alturaChao(x, z);
+    this.teleportar({ x, y: chao + 0.02, z });
+    this.collider.setEnabled(true);
+    this.emote = 'nenhum';
+  }
+
+  get naMesa(): boolean {
+    return this.naCadeira;
   }
 
   /** Largaram: se ainda apagado, cai no chão; se acordou, fica de pé. */

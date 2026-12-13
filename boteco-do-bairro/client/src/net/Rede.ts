@@ -84,6 +84,24 @@ export interface EventosRede {
   extrato(linhas: { valor: number; motivo: string; em: number }[]): void;
   // M4
   tacada(t: TacadaRede): void;
+  // jogos de mesa
+  mesaVisao?(m: VisaoMesaRede): void;
+}
+
+/** Mesa de truco/dominó/damas como chega no estado (info e pub em JSON). */
+export interface MesaJogoRede {
+  tipo: string;
+  info: string;
+  pub: string;
+  seq: number;
+}
+
+/** A visão de quem está sentado (com a própria mão), só para ele. */
+export interface VisaoMesaRede {
+  mesa: string;
+  seq: number;
+  lugar: number;
+  v: unknown;
 }
 
 /** Identidade anônima deste navegador (a carteira fica salva no servidor com ela). */
@@ -155,6 +173,7 @@ export class Rede {
     room.onMessage(MSG.efeito, (m: { tipo: string; id: string; de?: string }) => eventos.efeito(m.tipo, m.id, m.de));
     room.onMessage(MSG.extrato, (m: { linhas: { valor: number; motivo: string; em: number }[] }) => eventos.extrato(m.linhas));
     room.onMessage(MSG.tacada, (m: TacadaRede) => eventos.tacada(m));
+    room.onMessage(MSG.mesaVisao, (m: VisaoMesaRede) => eventos.mesaVisao?.(m));
     room.onLeave(() => eventos.caiu());
     // o perfil enviado no onJoin pode chegar antes dos handlers acima: pede de novo
     room.send(MSG.perfil);
@@ -197,6 +216,12 @@ export class Rede {
   }
   get juke(): string {
     return this.room.state.juke ?? '';
+  }
+  get jogos(): MapaRede<MesaJogoRede> | undefined {
+    return this.room.state.jogos;
+  }
+  mesaJogo(msg: { acao: 'sentar' | 'levantar' | 'comecar' | 'aposta' | 'jogar'; mesa: string; lugar?: number; aposta?: number; a?: unknown }): void {
+    this.room.send(MSG.mesa, msg);
   }
   sinuca(acao: 'desafiar' | 'aceitar' | 'desistir', mesa: MesaId, aposta = 0): void {
     this.room.send(MSG.sinuca, { acao, mesa, aposta });

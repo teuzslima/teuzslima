@@ -52,7 +52,7 @@ npm run dev:server   # só o servidor
 | **Enter** | | conversar (o texto aparece num balão em cima da cabeça) |
 | **C** | D-pad ↑ | acender / jogar fora o cigarro |
 | **R** | D-pad ↓ | enrolar tabaco na seda (minijogo) |
-| **G** | Back / Select | balcões · sinuca · jukebox · controle da TV · carregar amigo apagado nas costas · largar |
+| **G** | Back / Select | balcões · sentar/levantar nas mesas de jogo · sinuca · jukebox · controle da TV · carregar amigo apagado nas costas · largar |
 | **Q** | Start | trocar o que está na mão (bebida, comida, água) |
 | **V** | R3 | beber/comer o que está na mão · com **água**, jogar na cara de quem apagou |
 | **mouse** · **roda** | analógico direito | girar a câmera · zoom |
@@ -63,6 +63,8 @@ npm run dev:server   # só o servidor
 Na loja: **1–8** compram, **P** liga "pendurar na conta da mesa" (só no bar), **X** racha a conta entre quem está no bar, **V** devolve os cascos e **G/Esc** fecha.
 
 Na **sinuca**, aperte **G** quando for sua vez para entrar na mira: o **mouse** (ou **A/D**, ou o analógico direito) gira o taco, **Shift** deixa a mira fina, **segure Espaço** (A no gamepad) para dar força e **solte** para bater. Com **bola na mão**, **W/A/S/D** mexem a branca antes da tacada. **G** sai da mira.
+
+Nas **mesas de jogo** (truco, dominó, damas), chegue perto e aperte **G** para sentar. A câmera vai para o seu lugar e a sua mão aparece na tela, para jogar com o **mouse** ou com o teclado: **1–7** jogam a carta ou a pedra, **B** começa a partida, **T** pede truco (ou aumenta), **A** aceita ("desce!"), **X** corre, **C** joga coberta, **Q/E** escolhem a ponta do dominó e **P** passa. Nas damas é só clicar na peça e depois na casa. **G** levanta.
 
 Na **jukebox** e na **TV**, as teclas **1–0** escolhem a música ou o canal; votar e furar a fila é pelo mouse.
 
@@ -78,6 +80,17 @@ Na tela de entrada, escolha o apelido e clique em **Entrar no bairro** (o mouse 
 - **Prédios altos** de apartamento em volta do bairro, com janelas acesas
 - **Bar do Sêo Zé com cara de boteco brasileiro**: azulejo português nas paredes, bandeira do Brasil e flâmulas de time (fictícios), bandeirinhas de São João no teto e no toldo, ventiladores de teto girando, cardápio no quadro de giz, estufa de salgados, filtro de barro, garrafa de caninha com ervas, caixas de cerveja empilhadas e as plaquinhas "FIADO SÓ AMANHÃ", "PAGOU, BEBEU" e "PROIBIDO falar de política e de time". Na calçada, um cavalete de giz anuncia o forró
 - **Posto Pelox** (fictício) na esquina oeste: cobertura branca com faixa amarela e vermelha, duas ilhas de bombas, totem de preços, calibrador, um carro popular abastecendo e a **Conveniência Pelox 24h**. No caixa da conveniência dá para comprar água, refri, latinha, salgadinho, amendoim, cigarro e isqueiro (G). É proibido fumar perto das bombas
+
+## Jogos de mesa (truco, dominó e damas)
+
+- **Truco paulista** na mesa de toalha xadrez da área externa do Bar do Sêo Zé. São 2 contra 2 com baralho de 40 cartas, vira e manilha (a carta seguinte à vira, com a força ♣ zap > ♥ copas > ♠ espadas > ♦ ouros). Tem pedido de **truco → seis → nove → doze**, que o outro time aceita, corre ou aumenta. Também tem **carta coberta** a partir da segunda vaza, **mão de onze** (o time com 11 vê a mão do parceiro e decide se joga, valendo 3) e **mão de ferro** (11 a 11). Ganha quem fizer 12 pontos
+- **Dominó em duplas** na mesa de plástico amarela da praça. São 28 pedras, 7 para cada um, e não tem monte. A primeira mão sai com a carroça de 6. Quem bate marca os pontos que sobraram na mão dos adversários. Se trancar, ganha a dupla com menos pontos na mão. A partida vai até 50
+- **Damas brasileiras** na mesa de concreto com tabuleiro pintado, na praça. Comer é obrigatório e vale a **lei da maioria** (tem que pegar a sequência que come mais peças). A pedra come para trás e a **dama voa**. Há empate depois de 20 lances seguidos só de dama, sem captura
+- **Fregueses da casa** completam a mesa: quem está jogando sozinho chama os bots (Seu Bené, Dona Cotinha, Tião, Zefa…), que sentam nas cadeiras, ganham nome em cima da cabeça, gritam "TRUCO!" e "Passo!" em balão e fazem um gesto quando jogam. Quem levanta no meio do jogo é substituído por um freguês, e alguém que chega pode sentar no lugar de um freguês (se a mesa não estiver valendo dinheiro)
+- **Mão secreta**: o servidor só manda para cada jogador as cartas ou pedras dele. Os outros veem apenas quantas cada um tem (e a carta coberta vai virada para todos)
+- **Aposta em B$ (dinheiro de mentirinha)**: B$ 2, 5, 10 ou 20 por pessoa, escolhida por quem sentou primeiro. Só vale quando tem **gente nos dois times**. Contra os fregueses a partida é de graça, para ninguém "farmar" bot. Quem ganhou divide o pote e, se der empate nas damas, cada um recebe a sua aposta de volta
+- A mesa mostra o jogo no próprio tampo para quem passa: as cartas da vaza, a vira, o monte, a cobrinha de dominó e o tabuleiro das damas. O placar aparece no topo da tela quando você está perto
+- Sem servidor, as três mesas funcionam do mesmo jeito contra os fregueses
 
 ## O que tem no M4 (sinuca, TV e jukebox)
 

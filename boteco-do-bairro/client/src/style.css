@@ -264,3 +264,98 @@ body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; user-select: 
 .juke-fila button { margin-left: 4px; padding: 3px 8px; border-radius: 8px; border: 1px solid #ffffff33; background: #382866; color: #fff; cursor: pointer; font: inherit; font-size: 12px; }
 .juke-fila button.ligado, .painel .loja-itens button.ligado { border-color: #8ce99a; background: #24402f; }
 .painel .loja-itens button:disabled { opacity: .45; cursor: default; }
+
+/* ───────────── Jogos de mesa (truco, dominó, damas) ───────────── */
+.jogo-mesa {
+  position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 6; pointer-events: auto;
+  width: min(580px, 96vw); padding: 8px 12px 8px; color: #fff4dc;
+  background: linear-gradient(#3b2415ee, #26160cee); border: 3px solid #e0a44a; border-radius: 18px;
+  box-shadow: 0 6px 0 rgba(0,0,0,.45), inset 0 0 0 2px #5a381f; font-size: 14px;
+}
+.jogo-mesa.jm-damas { left: auto; right: 14px; bottom: 50%; transform: translateY(50%); width: min(380px, 96vw); }
+.jogo-mesa button { font: inherit; color: inherit; cursor: pointer; }
+.jogo-mesa .pedra { color: #1b1b1b; }
+.jogo-mesa kbd { font-size: 10px; padding: 0 4px; border-radius: 4px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.25); margin-left: 4px; }
+.jm-cab { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.jm-cab b { font-size: 20px; color: #ffcf4a; letter-spacing: .5px; }
+.jm-cab span { opacity: .7; font-size: 12px; flex: 1; }
+.jm-sair { background: #5a2b1c; border: 2px solid #8a4a2c; border-radius: 10px; padding: 2px 8px; font-size: 12px !important; }
+.jm-placar { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 4px 8px; background: #1a2b1a; border: 2px solid #3d5a3d; border-radius: 10px; font-family: 'Comic Sans MS', 'Chalkboard SE', cursive; }
+.jm-placar span { display: flex; flex-direction: column; align-items: center; font-weight: 700; }
+.jm-placar span small { font-weight: 400; opacity: .7; font-size: 11px; }
+.jm-placar b { font-size: 26px; color: #fff; }
+.jm-placar i { opacity: .6; }
+.jm-placar em { font-style: normal; font-size: 12px; color: #ffcf4a; background: rgba(0,0,0,.3); padding: 1px 6px; border-radius: 8px; }
+.jm-placar em.jm-valor { color: #ff8f5a; font-weight: 800; }
+.jm-lance { min-height: 18px; margin: 4px 2px; text-align: center; font-weight: 700; color: #ffe8b0; }
+.jm-vira, .jm-pontas, .jm-parceiro { text-align: center; font-size: 13px; opacity: .9; margin-bottom: 4px; }
+.jm-mao { display: flex; justify-content: center; gap: 8px; margin: 6px 0; flex-wrap: wrap; }
+.jm-botoes { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.jm-botoes button, .jm-apostas button { background: #4a2e1a; border: 2px solid #7a4e2c; border-radius: 12px; padding: 5px 12px; font-weight: 700; }
+.jm-botoes button.forte { background: #2f6b34; border-color: #5fb36a; }
+.jm-botoes button.grito { background: #b3261e; border-color: #ff8f5a; font-size: 17px; letter-spacing: 1px; animation: jm-pisca 1.2s infinite; }
+.jm-botoes button.sel, .jm-apostas button.sel { border-color: #ffcf4a; background: #6b4a12; }
+.jm-botoes button:hover:not(:disabled), .jm-apostas button:hover:not(:disabled) { border-color: #ffcf4a; }
+.jm-vez { text-align: center; margin-top: 6px; font-size: 13px; opacity: .85; }
+.jm-vez b { color: #8ce99a; font-size: 15px; }
+.jm-espera { text-align: center; opacity: .7; padding: 14px; }
+.jm-resultado { text-align: center; font-weight: 800; font-size: 17px; color: #8ce99a; margin: 4px 0 8px; }
+.jm-lugares { list-style: none; padding: 0; margin: 4px 0 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.jm-lugares li { background: rgba(0,0,0,.25); border-radius: 8px; padding: 4px 8px; }
+.jm-lugares li.eu { outline: 2px solid #ffcf4a; }
+.jm-apostas { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.jm-apostas small { width: 100%; text-align: center; opacity: .6; font-size: 11px; }
+.jm-apostas button:disabled { opacity: .45; cursor: default; }
+.jm-dica { display: block; text-align: center; opacity: .55; font-size: 11px; margin-top: 6px; }
+@keyframes jm-pisca { 50% { transform: scale(1.06); } }
+
+/* cartas do baralho (mão do truco) */
+.carta {
+  position: relative; width: 58px; height: 84px; border-radius: 8px; background: #fffdf6; border: 2px solid #d8cfb8;
+  color: #1b1b1b; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 4px 0 rgba(0,0,0,.35); transition: transform .12s;
+}
+.jogo-mesa .carta { color: #1b1b1b; }
+.jogo-mesa .carta.vermelha, .carta.vermelha { color: #c62828; }
+.carta b { position: absolute; left: 6px; top: 3px; font-family: Georgia, serif; font-size: 20px; }
+.carta span { font-size: 36px; line-height: 1; margin-top: 10px; }
+.carta kbd { position: absolute; bottom: -18px; color: #fff; }
+.jm-mao .carta:not(:disabled):hover { transform: translateY(-10px) rotate(-2deg); border-color: #ffcf4a; }
+.jm-mao .carta:disabled { filter: brightness(.82); cursor: default; }
+.jm-mao .carta.coberta { background: repeating-linear-gradient(45deg, #1f4e9c 0 6px, #2d62b8 6px 12px); color: transparent; }
+.jm-mao { margin-bottom: 18px; }
+.carta.mini { display: inline-flex; width: auto; height: auto; padding: 0 5px; font-size: 14px; font-weight: 800; flex-direction: row; box-shadow: none; border-width: 1px; vertical-align: middle; }
+
+/* pedras de dominó */
+.pedra {
+  position: relative; display: flex; align-items: center; gap: 0; padding: 4px; width: 40px; height: 78px; flex-direction: column;
+  background: #fbf8ef; border: 2px solid #d8cfb8; border-radius: 8px; box-shadow: 0 4px 0 rgba(0,0,0,.35); color: #1b1b1b; transition: transform .12s;
+}
+.pedra > i { width: 80%; height: 2px; background: #333; margin: 2px 0; }
+.pedra .pips { flex: 1; width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); place-items: center; }
+.pedra .pips i { width: 7px; height: 7px; border-radius: 50%; background: #1b1b1b; }
+.pips.p1 i { grid-area: 2 / 2; }
+.pips.p2 i:nth-child(1) { grid-area: 1 / 1; } .pips.p2 i:nth-child(2) { grid-area: 3 / 3; }
+.pips.p3 i:nth-child(1) { grid-area: 1 / 1; } .pips.p3 i:nth-child(2) { grid-area: 2 / 2; } .pips.p3 i:nth-child(3) { grid-area: 3 / 3; }
+.pips.p4 i:nth-child(1) { grid-area: 1 / 1; } .pips.p4 i:nth-child(2) { grid-area: 1 / 3; } .pips.p4 i:nth-child(3) { grid-area: 3 / 1; } .pips.p4 i:nth-child(4) { grid-area: 3 / 3; }
+.pips.p5 i:nth-child(1) { grid-area: 1 / 1; } .pips.p5 i:nth-child(2) { grid-area: 1 / 3; } .pips.p5 i:nth-child(3) { grid-area: 2 / 2; } .pips.p5 i:nth-child(4) { grid-area: 3 / 1; } .pips.p5 i:nth-child(5) { grid-area: 3 / 3; }
+.pips.p6 i:nth-child(1) { grid-area: 1 / 1; } .pips.p6 i:nth-child(2) { grid-area: 1 / 3; } .pips.p6 i:nth-child(3) { grid-area: 2 / 1; } .pips.p6 i:nth-child(4) { grid-area: 2 / 3; } .pips.p6 i:nth-child(5) { grid-area: 3 / 1; } .pips.p6 i:nth-child(6) { grid-area: 3 / 3; }
+.pedra kbd { position: absolute; bottom: -18px; color: #fff; }
+.jm-mao .pedra:not(:disabled):hover { transform: translateY(-8px); border-color: #ffcf4a; }
+.jm-mao .pedra.sel { border-color: #ffcf4a; transform: translateY(-8px); }
+.jm-mao .pedra:disabled { filter: brightness(.75); cursor: default; }
+
+/* tabuleiro de damas */
+.jm-tabuleiro { display: grid; grid-template-columns: repeat(8, 1fr); width: min(320px, 86vw); aspect-ratio: 1; margin: 6px auto; border: 6px solid #efe6cf; border-radius: 4px; box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+.jm-tabuleiro .casa { position: relative; border: 0; padding: 0; display: grid; place-items: center; }
+.jm-tabuleiro .clara { background: #efe6cf; }
+.jm-tabuleiro .escura { background: #2f5d3a; }
+.jm-tabuleiro .ultimo { box-shadow: inset 0 0 0 3px rgba(255,214,0,.6); }
+.jm-tabuleiro .pode { box-shadow: inset 0 0 0 3px #8ce99a; }
+.jm-tabuleiro .sel { box-shadow: inset 0 0 0 3px #ffcf4a; background: #4d7a3a; }
+.jm-tabuleiro .destino::after { content: ''; width: 34%; height: 34%; border-radius: 50%; background: rgba(255,207,74,.75); }
+.jm-tabuleiro .casa:disabled { cursor: default; }
+.peca { width: 78%; height: 78%; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 3px 0 rgba(0,0,0,.45), inset 0 0 0 4px rgba(0,0,0,.12); }
+.peca.branca { background: #f3ead2; }
+.peca.preta { background: #3a1d14; }
+.peca.dama::after { content: '♛'; color: #e0a800; font-size: 18px; font-style: normal; }
