@@ -498,19 +498,13 @@ export class Bairro {
     this.add(caixa(1.1, 1.5, 0.05, mat('#bfe3ff', { emissive: '#8fd0ff', emissiveIntensity: 0.9, rough: 0.05 }), 23.2, y + 1.1, -22.68));
     this.fisica.addStaticBox(23.2, y + 1, -23.1, 0.65, 1, 0.4);
 
-    // Mesa de sinuca (funcional no M4)
+    // Mesa de sinuca (as bolas, o taco e a mira ficam em MesaSinuca3D)
     const sinuca = this.assets.visual('sinuca_mesa', () => {
       const g = new THREE.Group();
       g.add(caixa(2.3, 0.65, 1.2, mat('#5a3420', { rough: 0.6 }), 0, 0.33, 0));
       g.add(caixa(2.6, 0.12, 1.5, mat('#6b3e26', { rough: 0.4 }), 0, 0.76, 0));
       g.add(caixa(2.36, 0.04, 1.26, mat('#1e7a46', { rough: 0.95 }), 0, 0.83, 0));
-      const cores = ['#ffd43b', '#1c7ed6', '#e03131', '#7048e8', '#f76707', '#2b8a3e', '#862e9c', '#111111', '#ffffff'];
-      cores.forEach((c, i) => {
-        const b = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), mat(c, { rough: 0.2 }));
-        b.position.set(i < 8 ? 0.5 + (i % 4) * 0.07 : -0.6, 0.885, i < 8 ? -0.1 + Math.floor(i / 4) * 0.08 : 0);
-        b.castShadow = true;
-        g.add(b);
-      });
+      // as bolas são objetos à parte (MesaSinuca3D), animadas pela simulação
       return g;
     });
     sinuca.position.set(18.5, y, -15.2);

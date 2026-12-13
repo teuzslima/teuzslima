@@ -1,5 +1,27 @@
 import { Client, type Room } from '@colyseus/sdk';
-import { MSG, SALA, gerarSala, normalizarSala, type Aparencia, type Bolsa, type ItemLoja, type LojaId, type MsgMov, type PoseProp, type Qualidade } from '@boteco/shared';
+import { MSG, SALA, gerarSala, normalizarSala, type Aparencia, type Bolsa, type EventoSinuca, type ItemLoja, type LojaId, type MesaId, type MsgMov, type PoseProp, type Qualidade } from '@boteco/shared';
+
+/** Mesa de sinuca como chega do servidor. */
+export interface MesaRede {
+  estado: string;
+  a: string;
+  b: string;
+  nomeA: string;
+  nomeB: string;
+  aposta: number;
+  partida: string;
+  seq: number;
+  ocupadaAte: number;
+}
+
+export interface TacadaRede {
+  mesa: MesaId;
+  seq: number;
+  quadros: number[][];
+  eventos: EventoSinuca[];
+  lance: string;
+  branca: [number, number] | null;
+}
 
 /** Visão do estado de um jogador como chega do servidor (decodificado por reflexão). */
 export interface JogadorRede {
@@ -60,6 +82,8 @@ export interface EventosRede {
   resp(ok: boolean, msg: string): void;
   efeito(tipo: string, id: string, de?: string): void;
   extrato(linhas: { valor: number; motivo: string; em: number }[]): void;
+  // M4
+  tacada(t: TacadaRede): void;
 }
 
 /** Identidade anônima deste navegador (a carteira fica salva no servidor com ela). */
@@ -130,10 +154,61 @@ export class Rede {
     room.onMessage(MSG.resp, (m: { ok: boolean; msg: string }) => eventos.resp(m.ok, m.msg));
     room.onMessage(MSG.efeito, (m: { tipo: string; id: string; de?: string }) => eventos.efeito(m.tipo, m.id, m.de));
     room.onMessage(MSG.extrato, (m: { linhas: { valor: number; motivo: string; em: number }[] }) => eventos.extrato(m.linhas));
+    room.onMessage(MSG.tacada, (m: TacadaRede) => eventos.tacada(m));
     room.onLeave(() => eventos.caiu());
     // o perfil enviado no onJoin pode chegar antes dos handlers acima: pede de novo
     room.send(MSG.perfil);
-    return new Rede(room);
+    const rede = new Rede(room);
+    rede.acertarRelogio();
+    return rede;
+  }
+
+  /** Diferença relógio do servidor − relógio daqui (ms). TV e jukebox usam para ficar todo mundo no mesmo trecho. */
+  private desvio = 0;
+  private melhorRtt = Infinity;
+
+  private acertarRelogio(): void {
+    this.room.onMessage(MSG.hora, (m: { c: number; s: number }) => {
+      const agora = Date.now();
+      const rtt = agora - m.c;
+      if (!(rtt >= 0) || rtt > 5000) return;
+      // a medida com menor ida-e-volta é a mais confiável
+      if (rtt <= this.melhorRtt * 1.5) {
+        this.melhorRtt = Math.min(this.melhorRtt, rtt);
+        this.desvio = m.s + rtt / 2 - agora;
+      }
+    });
+    const pedir = () => this.room.send(MSG.hora, { c: Date.now() });
+    for (let i = 0; i < 4; i++) setTimeout(pedir, 300 * i);
+    const id = setInterval(pedir, 30000);
+    this.room.onLeave(() => clearInterval(id));
+  }
+
+  /** Agora, no relógio do servidor (ms). */
+  agoraServidor(): number {
+    return Date.now() + this.desvio;
+  }
+
+  get mesas(): MapaRede<MesaRede> {
+    return this.room.state.mesas;
+  }
+  get tvCanal(): string {
+    return this.room.state.tvCanal ?? 'esporte';
+  }
+  get juke(): string {
+    return this.room.state.juke ?? '';
+  }
+  sinuca(acao: 'desafiar' | 'aceitar' | 'desistir', mesa: MesaId, aposta = 0): void {
+    this.room.send(MSG.sinuca, { acao, mesa, aposta });
+  }
+  tacada(mesa: MesaId, ang: number, forca: number, branca?: [number, number]): void {
+    this.room.send(MSG.sinuca, { acao: 'tacada', mesa, ang, forca, branca });
+  }
+  tv(canal: string): void {
+    this.room.send(MSG.tv, { canal });
+  }
+  jukebox(acao: 'pedir' | 'votar' | 'furar', arg: string | number): void {
+    this.room.send(MSG.juke, acao === 'pedir' ? { acao, musica: arg } : { acao, n: arg });
   }
 
   get meuId(): string {

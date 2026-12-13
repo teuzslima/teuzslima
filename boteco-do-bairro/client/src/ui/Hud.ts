@@ -12,7 +12,8 @@ const CONTROLES_TECLADO = [
   ['Enter', 'conversar'],
   ['C', 'acender / jogar fora o cigarro'],
   ['R', 'enrolar tabaco na seda'],
-  ['G', 'comprar no balcão · carregar amigo apagado'],
+  ['G', 'balcão · sinuca · jukebox · TV · carregar amigo'],
+  ['Sinuca: mouse/A·D', 'mirar · segure Espaço = força'],
   ['Q', 'trocar o que está na mão'],
   ['V', 'beber/comer · água na cara de quem apagou'],
   ['/pix Nome 10', 'mandar dinheiro de mentirinha'],
@@ -30,7 +31,8 @@ const CONTROLES_PAD = [
   ['D-pad ← / →', 'sentar / deitar'],
   ['D-pad ↑', 'acender / jogar fora o cigarro'],
   ['D-pad ↓', 'enrolar tabaco na seda'],
-  ['Back / Select', 'comprar · carregar amigo'],
+  ['Back / Select', 'balcão · sinuca · jukebox · TV · amigo'],
+  ['Sinuca: analóg. dir.', 'mirar · segure A = força'],
   ['Start / R3', 'trocar item / beber'],
   ['Analógico dir.', 'câmera'],
 ];
@@ -48,6 +50,9 @@ export class Hud {
   private embEl: HTMLDivElement;
   private jogoEl: HTMLDivElement;
   private apagadoEl: HTMLDivElement;
+  private sinucaEl!: HTMLDivElement;
+  private forcaEl!: HTMLDivElement;
+  private sinucaAntes = '';
   private embAntes = '';
   private toastT = 0;
   private ajudaT = 0;
@@ -70,6 +75,8 @@ export class Hud {
       <div class="hud-toast"></div>
       <div class="hud-bolsa"></div>
       <div class="hud-emb escondido"></div>
+      <div class="hud-sinuca escondido"></div>
+      <div class="hud-forca escondido"><span>Força</span><i><b></b></i></div>
       <div class="hud-jogo escondido">📺 Hora do jogo no bar · Taça do Bairro</div>
       <div class="hud-entrada">
         <div class="cartao">
@@ -79,7 +86,7 @@ export class Hud {
           <input id="nome-jogador" maxlength="16" autocomplete="off" spellcheck="false" />
           <div class="sala-info"></div>
           <button>Entrar no bairro</button>
-          <small>Marco 3 · até 8 amigos por sala · jogo 18+ · dinheiro de mentirinha</small>
+          <small>Marco 4 · até 8 amigos por sala · jogo 18+ · dinheiro de mentirinha</small>
         </div>
       </div>`;
     container.appendChild(this.raiz);
@@ -92,6 +99,8 @@ export class Hud {
     this.bolsaEl = this.raiz.querySelector('.hud-bolsa')!;
     this.embEl = this.raiz.querySelector('.hud-emb')!;
     this.jogoEl = this.raiz.querySelector('.hud-jogo')!;
+    this.sinucaEl = this.raiz.querySelector('.hud-sinuca')!;
+    this.forcaEl = this.raiz.querySelector('.hud-forca')!;
     this.apagadoEl = document.createElement('div');
     this.apagadoEl.className = 'apagado-tela';
     this.apagadoEl.innerHTML = 'Zzz… apagou.<small>Alguém pode te carregar (G) ou jogar água na sua cara (V). Ou espere passar.</small>';
@@ -179,6 +188,20 @@ export class Hud {
 
   set horaDoJogo(v: boolean) {
     this.jogoEl.classList.toggle('escondido', !v);
+  }
+
+  /** Placar da sinuca perto (HTML já escapado) ou null. */
+  sinuca(html: string | null): void {
+    if ((html ?? '') === this.sinucaAntes) return;
+    this.sinucaAntes = html ?? '';
+    this.sinucaEl.innerHTML = html ?? '';
+    this.sinucaEl.classList.toggle('escondido', !html);
+  }
+
+  /** Barra de força da tacada (0..1) ou null. */
+  forca(f: number | null): void {
+    this.forcaEl.classList.toggle('escondido', f === null);
+    if (f !== null) (this.forcaEl.querySelector('b') as HTMLElement).style.width = `${Math.round(f * 100)}%`;
   }
 
   alternarAjuda(): void {

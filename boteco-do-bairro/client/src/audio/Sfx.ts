@@ -2,7 +2,7 @@
  * Efeitos sonoros sintetizados (Web Audio), para o M1 não depender de arquivos.
  * No M7 isso vira Howler.js com arquivos em /assets/audio.
  */
-type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando' | 'timtim' | 'mensagem' | 'gole' | 'mastigar' | 'vomito' | 'agua' | 'ronco' | 'caixa' | 'soluco';
+type Som = 'vidro' | 'pancada' | 'pulo' | 'empurrao' | 'tropeco' | 'isqueiro' | 'tragada' | 'baforada' | 'tosse' | 'acerto' | 'erro' | 'enrolando' | 'timtim' | 'mensagem' | 'gole' | 'mastigar' | 'vomito' | 'agua' | 'ronco' | 'caixa' | 'soluco' | 'tacada' | 'bola' | 'tabela' | 'cacapa' | 'gol';
 
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
@@ -20,6 +20,11 @@ function ac(): AudioContext | null {
   }
   if (ctx.state === 'suspended') void ctx.resume();
   return ctx;
+}
+
+/** Contexto de áudio compartilhado (a jukebox usa o mesmo). */
+export function contextoAudio(): AudioContext | null {
+  return ac();
 }
 
 function ruido(c: AudioContext, dur: number): AudioBufferSourceNode {
@@ -158,6 +163,28 @@ export function tocar(som: Som, vol = 1): void {
       break;
     case 'soluco':
       tom(c, 'square', 420, 900, 0.07, 0.1 * vol);
+      break;
+    // M4: sinuca e TV
+    case 'tacada':
+      tom(c, 'triangle', 900, 500, 0.05, 0.35 * vol);
+      filtrado(c, 'bandpass', 2000, 0.04, 0.25 * vol);
+      break;
+    case 'bola':
+      // "toc" seco de marfim
+      tom(c, 'sine', 3200, 2600, 0.035, 0.5 * vol);
+      tom(c, 'triangle', 1500, 1300, 0.05, 0.25 * vol);
+      break;
+    case 'tabela':
+      tom(c, 'sine', 180, 120, 0.12, 0.35 * vol);
+      break;
+    case 'cacapa':
+      tom(c, 'sine', 500, 220, 0.18, 0.35 * vol);
+      setTimeout(() => filtrado(c, 'lowpass', 400, 0.35, 0.3 * vol), 120);
+      break;
+    case 'gol':
+      // torcida ao longe
+      filtrado(c, 'bandpass', 900, 2.2, 0.35 * vol);
+      filtrado(c, 'bandpass', 1600, 1.6, 0.2 * vol);
       break;
   }
 }

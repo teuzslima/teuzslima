@@ -248,3 +248,19 @@ body { font-family: 'Baloo 2', system-ui, sans-serif; color: #fff; user-select: 
   .loja-nome small { display: none; }
   .loja-ico { font-size: 18px; }
 }
+
+/* ── M4: sinuca, jukebox e TV ── */
+.hud-sinuca { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); padding: 6px 14px; border-radius: 12px; background: rgba(20, 12, 40, .78); color: #fff; font-weight: 700; font-size: 14px; white-space: nowrap; border: 2px solid #2f9e44; }
+.hud-forca { position: absolute; bottom: 92px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; color: #fff; font-weight: 800; text-shadow: 0 1px 3px #000; }
+.hud-forca i { display: block; width: 260px; height: 14px; border-radius: 8px; background: rgba(0,0,0,.55); overflow: hidden; border: 2px solid #fff3; }
+.hud-forca b { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #8ce99a, #ffd43b 55%, #ff6b6b); }
+.painel .loja-itens.painel-um { grid-template-columns: 1fr; }
+.painel-txt { margin: 4px 2px 10px; }
+.painel-sub { margin: 12px 0 4px; font-size: 16px; color: #ffcf4a; }
+.juke-tocando { padding: 6px 10px; border-radius: 10px; background: #1f3a2a; color: #b2f2bb; font-size: 14px; }
+.juke-fila { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.juke-fila li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px; background: #2a1f4d; font-size: 13px; }
+.juke-fila li small { opacity: .7; }
+.juke-fila button { margin-left: 4px; padding: 3px 8px; border-radius: 8px; border: 1px solid #ffffff33; background: #382866; color: #fff; cursor: pointer; font: inherit; font-size: 12px; }
+.juke-fila button.ligado, .painel .loja-itens button.ligado { border-color: #8ce99a; background: #24402f; }
+.painel .loja-itens button:disabled { opacity: .45; cursor: default; }
