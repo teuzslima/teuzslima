@@ -21,13 +21,15 @@ export interface RegJogador {
 export interface Empregos {
   xp: Partial<Record<string, number>>;
   licencaAte: number;
+  /** Sair do jogo não tira ninguém do xadrez. */
+  detidoAte?: number;
 }
 export function validarEmpregos(x: unknown): Empregos {
   const o = (x && typeof x === 'object' ? x : {}) as Record<string, unknown>;
   const xp: Record<string, number> = {};
   if (o.xp && typeof o.xp === 'object')
-    for (const [k, v] of Object.entries(o.xp as Record<string, unknown>)) if (['garcom', 'gcm', 'ambulante'].includes(k)) xp[k] = Math.max(0, Math.floor(Number(v) || 0));
-  return { xp, licencaAte: Math.max(0, Number(o.licencaAte) || 0) };
+    for (const [k, v] of Object.entries(o.xp as Record<string, unknown>)) if (['garcom', 'gcm', 'ambulante', 'aviaozinho'].includes(k)) xp[k] = Math.max(0, Math.floor(Number(v) || 0));
+  return { xp, licencaAte: Math.max(0, Number(o.licencaAte) || 0), detidoAte: Math.max(0, Number(o.detidoAte) || 0) };
 }
 const lerJson = (s: unknown): unknown => {
   try {

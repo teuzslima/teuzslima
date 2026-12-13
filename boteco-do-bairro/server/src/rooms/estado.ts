@@ -35,6 +35,8 @@ export const Jogador = schema(
     emprego: t.string().default(''),
     bandeja: t.string().default(''),
     licenca: t.boolean().default(false),
+    /** No xadrez da Guarda (aviãozinho pego no flagra). */
+    detido: t.boolean().default(false),
   },
   'Jogador',
 );

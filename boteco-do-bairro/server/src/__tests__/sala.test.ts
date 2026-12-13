@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Client, type Room } from '@colyseus/sdk';
 import { matchMaker, type Server } from '@colyseus/core';
-import { CARTEIRA_INICIAL, EMPREGOS, PRECO_LICENCA, JUKEBOX, LOJAS, MESAS_JOGO, MESAS_SINUCA, type InfoMesaJogo, MSG, MUSICAS, SALA, TAM_RAGDOLL, type Partida } from '@boteco/shared';
+import { CARTEIRA_INICIAL, EMPREGOS, MULTA_AVIAOZINHO, PRECO_LICENCA, XADREZ, JUKEBOX, LOJAS, MESAS_JOGO, MESAS_SINUCA, type InfoMesaJogo, MSG, MUSICAS, SALA, TAM_RAGDOLL, type Partida } from '@boteco/shared';
 import { iniciarServidor } from '../servidor';
 import { JsonRepo } from '../repo';
 import type { BairroRoom } from '../rooms/BairroRoom';
@@ -545,5 +545,39 @@ describe('BairroRoom', () => {
     await espera(200);
     expect(room.empregos.ex.trab.get(g2.sessionId)!.xp.garcom).toBe(xp);
     await Promise.all([g2.leave(), q.leave(), v.leave(), c.leave()]);
+  });
+
+  it('M5: aviãozinho anda à paisana e a guarda prende no flagra', async () => {
+    const [a, q] = await Promise.all([entrar('emprego-2', 'Zé Pequenininho'), entrar('emprego-2', 'Quel')]);
+    for (const r of [a, q]) for (const t of [MSG.resp, MSG.aviso, MSG.perfil, MSG.efeito, MSG.trabPerfil, MSG.radio]) r.onMessage(t, () => {});
+    const room = sala(a);
+    const por = (r: Room, x: number, z: number) => {
+      const j = room.state.jogadores.get(r.sessionId)!;
+      j.x = x;
+      j.z = z;
+    };
+    por(q, EMPREGOS.gcm.ponto.x, EMPREGOS.gcm.ponto.z);
+    por(a, EMPREGOS.aviaozinho.ponto.x, EMPREGOS.aviaozinho.ponto.z);
+    q.send(MSG.trabalho, { acao: 'ponto', emprego: 'gcm' });
+    a.send(MSG.trabalho, { acao: 'ponto', emprego: 'aviaozinho' });
+    await espera(150);
+    a.send(MSG.trabalho, { acao: 'encomenda' });
+    await espera(200);
+    // os outros não sabem que é aviãozinho
+    expect(q.state.jogadores.get(a.sessionId).emprego).toBe('');
+    expect(room.empregos.ex.trab.get(a.sessionId)!.carga).toBe(3);
+    por(a, 0, 5);
+    por(q, 0.8, 5);
+    q.send(MSG.trabalho, { acao: 'abordar', alvo: a.sessionId });
+    await espera(400);
+    expect(q.state.jogadores.get(a.sessionId).detido).toBe(true);
+    expect(room.perfilDe(a.sessionId)!.carteira).toBe(CARTEIRA_INICIAL - MULTA_AVIAOZINHO);
+    const ja = room.state.jogadores.get(a.sessionId)!;
+    expect(Math.hypot(ja.x - XADREZ.x, ja.z - XADREZ.z)).toBeLessThan(0.7);
+    // tentar sair andando não adianta
+    a.send(MSG.mov, mov([10, 0.15, 5]));
+    await espera(300);
+    expect(Math.hypot(room.state.jogadores.get(a.sessionId)!.x - XADREZ.x, 0)).toBeLessThan(0.7);
+    await Promise.all([a.leave(), q.leave()]);
   });
 });

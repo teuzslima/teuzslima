@@ -4,6 +4,8 @@ import {
   Expediente,
   LOJAS,
   MULTA_SEM_LICENCA,
+  MULTA_AVIAOZINHO,
+  TEMPO_XADREZ,
   PRECO_LICENCA,
   nivel,
   pagamentoServir,
@@ -18,6 +20,7 @@ function montar(carteiraInicial = 10_000) {
   const msgs: { id: string; ok: boolean; msg: string }[] = [];
   const radio: string[] = [];
   const acordados: string[] = [];
+  const presos: [string, boolean][] = [];
   const g: GanchosExpediente = {
     pagar: (id, v) => carteira.set(id, (carteira.get(id) ?? carteiraInicial) + v),
     cobrar: (id, v) => {
@@ -31,10 +34,11 @@ function montar(carteiraInicial = 10_000) {
     responder: (id, ok, msg) => msgs.push({ id, ok, msg }),
     radio: (_e, t) => radio.push(t),
     mudou: () => {},
+    detido: (id, p) => presos.push([id, p]),
   };
   const ex = new Expediente(g, 42);
   const cart = (id: string) => carteira.get(id) ?? carteiraInicial;
-  return { ex, carteira: cart, bolsa, msgs, radio, acordados };
+  return { ex, carteira: cart, bolsa, msgs, radio, acordados, presos };
 }
 
 const em = (id: string, x: number, z: number, apagado = false): PessoaCtx => ({ id, nome: id, x, z, apagado });
@@ -243,5 +247,61 @@ describe('expediente', () => {
     expect(ex.tarefas.length).toBe(0);
     ex.sair('g');
     expect(ex.deServico('garcom')).toEqual([]);
+  });
+
+  it('aviãozinho entrega a encomenda, e a denúncia vai pro rádio da guarda', () => {
+    const { ex, carteira, radio } = montar();
+    ex.entrar('a');
+    ex.entrar('q');
+    const pa = ponto('aviaozinho');
+    ex.acao('q', { acao: 'ponto', emprego: 'gcm' }, [em('q', ponto('gcm').x, ponto('gcm').z)]);
+    ex.acao('a', { acao: 'ponto', emprego: 'aviaozinho' }, [em('a', pa.x, pa.z)]);
+    ex.acao('a', { acao: 'encomenda' }, [em('a', pa.x, pa.z)]);
+    expect(ex.trab.get('a')!.carga).toBe(3);
+    let t = 0;
+    for (let k = 0; k < 3; k++) {
+      const tf = ex.tarefas.find((x) => x.tipo === 'entrega' && x.pega === 'a')!;
+      expect(tf).toBeTruthy();
+      for (let i = 0; i < 400 && ex.npcs.find((n) => n.id === tf.npcs[0])!.estado !== 'esperando'; i++) ex.tique(0.25, (t += 250), []);
+      const n = ex.npcs.find((x) => x.id === tf.npcs[0])!;
+      ex.acao('a', { acao: 'entregar' }, [em('a', n.x + 0.5, n.z)]);
+    }
+    expect(ex.trab.get('a')!.carga).toBe(0);
+    expect(carteira('a')).toBeGreaterThan(10_000 + 1500);
+    expect(ex.tarefas.some((x) => x.tipo === 'entrega')).toBe(false);
+    // com 3 entregas e 50% de chance, a semente 42 gera pelo menos uma denúncia
+    expect(radio.some((r) => r.includes('Denúncia'))).toBe(true);
+  });
+
+  it('guarda aborda: com encomenda é xadrez e multa; de bolso vazio, segue', () => {
+    const { ex, carteira, presos } = montar();
+    for (const id of ['a', 'q', 'c']) ex.entrar(id);
+    const pa = ponto('aviaozinho');
+    ex.acao('q', { acao: 'ponto', emprego: 'gcm' }, [em('q', ponto('gcm').x, ponto('gcm').z)]);
+    ex.acao('a', { acao: 'ponto', emprego: 'aviaozinho' }, [em('a', pa.x, pa.z)]);
+    const gente = [em('q', 0, 5), em('a', 0.8, 5), em('c', -0.8, 5)];
+    ex.tique(0.1, 1000, gente);
+    // aviãozinho sem nada no bolso e cidadão comum: liberados
+    ex.acao('q', { acao: 'abordar', alvo: 'a' }, gente);
+    ex.acao('q', { acao: 'abordar', alvo: 'c' }, gente);
+    expect(presos).toEqual([]);
+    // pega a encomenda e é abordado de novo (depois do intervalo)
+    ex.acao('a', { acao: 'encomenda' }, [em('a', pa.x, pa.z)]);
+    ex.tique(0.1, 60_000, gente);
+    const antesQ = carteira('q');
+    ex.acao('q', { acao: 'abordar', alvo: 'a' }, gente);
+    expect(presos).toEqual([['a', true]]);
+    expect(carteira('a')).toBe(10_000 - MULTA_AVIAOZINHO);
+    expect(carteira('q')).toBeGreaterThan(antesQ);
+    expect(ex.trab.get('a')!.carga).toBe(0);
+    expect(ex.trab.get('a')!.emprego).toBeNull();
+    expect(ex.trab.get('a')!.passagens).toBe(1);
+    expect(ex.detidos()).toEqual(['a']);
+    // detido não bate ponto
+    ex.acao('a', { acao: 'ponto', emprego: 'garcom' }, [em('a', ponto('garcom').x, ponto('garcom').z)]);
+    expect(ex.trab.get('a')!.emprego).toBeNull();
+    ex.tique(0.1, 60_000 + TEMPO_XADREZ + 10, gente);
+    expect(presos.at(-1)).toEqual(['a', false]);
+    expect(ex.detidos()).toEqual([]);
   });
 });

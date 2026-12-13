@@ -1,4 +1,4 @@
-import { Expediente, MSG, acordarDaGuarda, type PessoaCtx } from '@boteco/shared';
+import { Expediente, MSG, XADREZ, acordarDaGuarda, type PessoaCtx } from '@boteco/shared';
 import { NpcEstado } from './estado';
 import type { CtxJogo } from './MesasJogo';
 
@@ -43,6 +43,19 @@ export class Empregos {
         radio: (emprego, texto) => {
           for (const id of this.ex.deServico(emprego)) ctx.enviar(id, MSG.radio, { emprego, texto });
         },
+        detido: (id, preso) => {
+          const j = ctx.state.jogadores.get(id);
+          if (!j) return;
+          j.detido = preso;
+          if (preso) {
+            j.carregando = '';
+            j.carregadoPor = '';
+          } else {
+            j.x = XADREZ.saida.x;
+            j.z = XADREZ.saida.z;
+          }
+          hooks.salvarEmpregos(id);
+        },
         mudou: (id) => {
           hooks.salvarEmpregos(id);
           this.espelhar(id);
@@ -63,7 +76,10 @@ export class Empregos {
 
   entrou(id: string): void {
     const r = this.ctx.reg(id);
-    this.ex.entrar(id, r?.empregos);
+    const t = this.ex.entrar(id, r?.empregos);
+    // saiu do jogo detido: volta pro xadrez
+    const j = this.ctx.state.jogadores.get(id);
+    if (j && t.detidoAte > Date.now()) j.detido = true;
     this.espelhar(id);
     this.enviarPerfil(id);
   }
@@ -85,6 +101,14 @@ export class Empregos {
     const dt = Math.min(1, (agora - this.ultimo) / 1000);
     this.ultimo = agora;
     this.ex.tique(dt, agora, this.pessoas());
+    // detido fica na gaiola
+    this.ctx.state.jogadores.forEach((j) => {
+      if (!j.detido) return;
+      if (Math.hypot(j.x - XADREZ.x, j.z - XADREZ.z) > 0.6) {
+        j.x = XADREZ.x;
+        j.z = XADREZ.z;
+      }
+    });
     this.publicar();
   }
 
@@ -98,7 +122,8 @@ export class Empregos {
     const j = this.ctx.state.jogadores.get(id);
     const t = this.ex.trab.get(id);
     if (!j || !t) return;
-    j.emprego = t.emprego ?? '';
+    // o aviãozinho anda à paisana: para os outros, está de folga
+    j.emprego = t.emprego === 'aviaozinho' ? '' : (t.emprego ?? '');
     j.bandeja = t.bandeja?.item ?? '';
     j.licenca = t.licencaAte > Date.now();
   }
@@ -113,6 +138,9 @@ export class Empregos {
       bandeja: t.bandeja,
       mini: t.mini ? { tipo: t.mini.tipo, seq: t.mini.seq, tarefa: t.mini.tarefa } : null,
       ganho: t.ganho,
+      carga: t.carga,
+      detidoAte: t.detidoAte,
+      passagens: t.passagens,
       advertencias: t.advertencias,
       bloqueadoAte: t.bloqueadoAte,
       agora: Date.now(),

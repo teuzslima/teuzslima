@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   CONSUMIVEIS,
+  XADREZ,
   CALCADA_ALTURA as ALTURA_CALCADA,
   mesaPerto,
   noBar,
@@ -95,6 +96,7 @@ export class Game {
   private jogos!: JogosMesa;
   /** M5: empregos e NPCs. */
   private trabalho!: Trabalho;
+  private estavaPreso = false;
   /** Carteira, bolsa e corpo (offline aqui mesmo; online, espelho do servidor). */
   private economia!: Economia;
   private perfilPendente: { carteira: number; bolsa: Bolsa } | null = null;
@@ -743,9 +745,15 @@ export class Game {
     if (!camSinuca && !this.jogos.camera(dt, this.renderer.camera)) this.cam.update(dt, input, this.foco);
     this.tvj.update(dt, this.renderer.camera, this.tempo);
     const eu: PessoaTrab = { id: '', nome: this.perfil.nome, char: this.player.char, pos: this.player.posicaoPes(), yaw: this.player.yaw, emprego: '', licenca: false, apagado: this.player.apagado };
-    const outros: PessoaTrab[] = [...this.remotos.values()].map((r) => ({ id: r.id, nome: r.nome, char: r.char, pos: r.posicao, yaw: r.yaw, emprego: r.emprego, licenca: r.licenca, apagado: r.apagado }));
+    const outros: PessoaTrab[] = [...this.remotos.values()].map((r) => ({ id: r.id, nome: r.nome, char: r.char, pos: r.posicao, yaw: r.yaw, emprego: r.emprego, licenca: r.licenca, apagado: r.apagado, detido: r.detido }));
     const hora = ((this.relogio % 1440) + 1440) % 1440;
     this.trabalho.update(dt, eu, outros, this.renderer.camera, hora >= 18 * 60 || hora < 6 * 60);
+    // xadrez: fica na gaiola até acabar o tempo; solto, sai pela porta
+    const preso = this.trabalho.detidoSeg() > 0 || !!(this.rede?.pronto && this.rede.jogadores.get(this.rede.meuId)?.detido);
+    const pp = this.player.posicaoPes();
+    if (preso && Math.hypot(pp.x - XADREZ.x, pp.z - XADREZ.z) > 0.55 && !this.player.caido) this.player.teleportar({ x: XADREZ.x, y: 0.2, z: XADREZ.z });
+    if (!preso && this.estavaPreso) this.player.teleportar({ x: XADREZ.saida.x, y: 0.2, z: XADREZ.saida.z });
+    this.estavaPreso = preso;
     // na mira a câmera fica atrás da branca: o próprio boneco atrapalharia a vista
     this.player.char.grupo.visible = !this.sinuca.mirando && !this.jogos.sentado;
     this.bairro.update(dt, this.foco, this.tempo);
@@ -754,7 +762,7 @@ export class Game {
     // nomes e balões
     const cam = this.renderer.camera;
     this.social.inicioQuadro();
-    for (const r of this.remotos.values()) this.social.etiqueta(r.id, r.apagado ? `${r.nome} 💤` : r.nome, r.topo(this._v), cam, dt);
+    for (const r of this.remotos.values()) this.social.etiqueta(r.id, r.apagado ? `${r.nome} 💤` : r.detido ? `${r.nome} 🚔` : r.nome, r.topo(this._v), cam, dt);
     this.jogos.fregueses((id, nome, topo) => this.social.etiqueta(id, nome, topo, cam, dt));
     this.trabalho.npcs.cada((id, nome, topo, estado) => this.social.etiqueta(`npc:${id}`, estado === 'dormindo' ? `${nome} 💤` : nome, topo, cam, dt));
     const topoEu = this.player.caido ? this.player.foco(this._v).add(new THREE.Vector3(0, 0.3, 0)) : this._v.copy(this.player.posicaoPes()).add(new THREE.Vector3(0, 2.0, 0));
@@ -769,6 +777,7 @@ export class Game {
       const a = this.amigoPerto(true)!;
       dica = `${a.nome} apagou · G carregar${this.itemMao === 'agua' ? ' · V jogar água' : ''}`;
     } else if (this.trabalho.minijogo) dica = null;
+    else if (this.estavaPreso) dica = `🚔 No xadrez da Guarda · ${this.trabalho.detidoSeg() || '…'} s para sair`;
     else if (!this.player.caido && !this.loja.aberta && !this.painel.aberto && this.trabalho.dica()) dica = this.trabalho.dica();
     else if (this.sinuca.mirando) dica = this.sinuca.forca !== null ? (input.usandoGamepad ? 'Mira: analógico · segure A · Back sai' : 'Mira: mouse · segure ESPAÇO · G sai') : null;
     else if (!this.player.caido && !this.loja.aberta && !this.painel.aberto && !perto) {

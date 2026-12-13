@@ -51,6 +51,7 @@ export interface JogadorRede {
   emprego?: string;
   bandeja?: string;
   licenca?: boolean;
+  detido?: boolean;
   caido: boolean;
   rag: ArrayLike<number>;
   seq: number;
@@ -125,6 +126,9 @@ export interface TrabPerfilRede {
   bandeja: { tarefa: number; item: string; qualidade: number } | null;
   mini: { tipo: 'copo' | 'acalmar'; seq: string[]; tarefa: number } | null;
   ganho: number;
+  carga?: number;
+  detidoAte?: number;
+  passagens?: number;
   advertencias: number;
   bloqueadoAte: number;
   agora: number;

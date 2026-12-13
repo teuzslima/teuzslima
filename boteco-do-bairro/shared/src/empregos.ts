@@ -5,8 +5,8 @@
  */
 import type { Consumivel } from './itens';
 
-export type EmpregoId = 'garcom' | 'gcm' | 'ambulante';
-export const IDS_EMPREGOS: EmpregoId[] = ['garcom', 'gcm', 'ambulante'];
+export type EmpregoId = 'garcom' | 'gcm' | 'ambulante' | 'aviaozinho';
+export const IDS_EMPREGOS: EmpregoId[] = ['garcom', 'gcm', 'ambulante', 'aviaozinho'];
 
 export interface DefEmprego {
   id: EmpregoId;
@@ -44,7 +44,27 @@ export const EMPREGOS: Record<EmpregoId, DefEmprego> = {
     base: 0,
     resumo: 'Empurra o carrinho, vende milho, pipoca e picolé. Com licença (na Base da Guarda) vende mais e não leva advertência.',
   },
+  aviaozinho: {
+    id: 'aviaozinho',
+    nome: 'Aviãozinho',
+    icone: '📦',
+    ponto: { x: -23, z: -6.4, raio: 1.4, nome: 'Orelhão do beco' },
+    base: 600,
+    resumo: 'Bico por fora: pega a "encomenda" no orelhão e leva para quem está esperando, sem farda e sem chamar atenção. Paga mais, mas se a Guarda abordar com encomenda no bolso, é xadrez, multa e perde tudo. O crime não compensa (muito).',
+  },
 };
+
+// ───────────── aviãozinho ─────────────
+
+/** Quantas encomendas cabem no bolso de cada vez. */
+export const CARGA_AVIAOZINHO = 3;
+/** Pego com encomenda: multa, minutos no xadrez da Guarda e a encomenda apreendida. */
+export const MULTA_AVIAOZINHO = 2000;
+export const TEMPO_XADREZ = 90_000;
+/** Chance de cada entrega virar denúncia anônima no rádio da Guarda. */
+export const CHANCE_DENUNCIA = 0.5;
+/** O xadrez (gaiola na frente da Base da Guarda) e onde o detido sai. */
+export const XADREZ = { x: 47.6, z: 6.1, saida: { x: 45.6, z: 5.6 } };
 
 /** Distância para atender (entregar, acalmar, acordar, vender). */
 export const ALCANCE_TRABALHO = 1.9;
@@ -132,6 +152,7 @@ export const FALAS = {
   calmo: ['Tá bom, tá bom…', 'Foi mal aí, parceiro.', 'Bora tomar um caldinho?'],
   dormindo: ['Zzz…', 'Zzz… só mais cinco minutinhos…'],
   acordou: ['Ahn? Que horas são?', 'Já amanheceu?!'],
+  esperando: ['Psiu… chegou a encomenda?', 'Tô aqui de bobeira, só esperando…', 'Assobiando, nada a declarar…'],
   compra: ['Me vê {produto}!', 'Tem {produto} aí?', 'Quero {produto}, por favor!'],
 } as const;
 

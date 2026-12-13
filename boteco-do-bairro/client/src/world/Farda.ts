@@ -147,7 +147,7 @@ export function vestirFarda(char: Character, emprego: EmpregoId | null): void {
     lant.position.set(0, -PARTES.bracoE.meiaAltura - PARTES.bracoE.raio * 0.7, 0.05);
     lant.rotation.x = -1.2;
     bracoE.add(lant);
-  } else {
+  } else if (emprego === 'ambulante') {
     // ambulante: boné vermelho e avental listrado
     const listra = document.createElement('canvas');
     listra.width = 64;
@@ -246,6 +246,59 @@ export function criarCarrinho(): THREE.Group {
     gomo.castShadow = true;
     g.add(gomo);
   }
+  return g;
+}
+
+/** Orelhão do beco (onde o aviãozinho pega a encomenda). */
+export function criarOrelhao(): THREE.Group {
+  const g = new THREE.Group();
+  const laranja = mat('#f08c00', 0.45);
+  const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 2.1, 10), mat('#868e96', 0.4, { metalness: 0.5 }));
+  poste.position.y = 1.05;
+  g.add(poste);
+  // a concha: meia-esfera achatada, aberta para a frente
+  const concha = new THREE.Mesh(new THREE.SphereGeometry(0.55, 20, 12, Math.PI * 0.15, Math.PI * 1.7, 0, Math.PI * 0.62), laranja);
+  concha.scale.set(1, 1.25, 1);
+  concha.position.set(0, 1.5, -0.1);
+  concha.material.side = THREE.DoubleSide;
+  concha.castShadow = true;
+  g.add(concha);
+  const aparelho = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.12), mat('#dee2e6', 0.5));
+  aparelho.position.set(0, 1.4, -0.32);
+  g.add(aparelho);
+  const fone = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.16, 4, 8), mat('#212529'));
+  fone.position.set(-0.17, 1.42, -0.27);
+  g.add(fone);
+  return g;
+}
+
+/** Xadrez da Guarda: gaiolinha de grade na frente da base (cômico, sem nada de cela real). */
+export function criarXadrez(): THREE.Group {
+  const g = new THREE.Group();
+  const ferro = mat('#495057', 0.35, { metalness: 0.7 });
+  const L = 1.5;
+  const H = 2.1;
+  for (let i = 0; i <= 6; i++) {
+    const k = -L / 2 + (L * i) / 6;
+    for (const [x, z] of [
+      [k, -L / 2],
+      [k, L / 2],
+      [-L / 2, k],
+      [L / 2, k],
+    ]) {
+      const b = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, H, 6), ferro);
+      b.position.set(x, H / 2, z);
+      g.add(b);
+    }
+  }
+  for (const y of [0.05, H]) {
+    const q = new THREE.Mesh(new THREE.BoxGeometry(L + 0.08, 0.06, L + 0.08), ferro);
+    q.position.y = y;
+    g.add(q);
+  }
+  const placa = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 0.32), new THREE.MeshStandardMaterial({ map: texto(['XADREZ', 'pense no que fez'], '#1b2536', '#ffe066', 300, 90), roughness: 0.6 }));
+  placa.position.set(0, H + 0.25, L / 2 + 0.01);
+  g.add(placa);
   return g;
 }
 

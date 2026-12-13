@@ -5,7 +5,11 @@
  */
 import {
   ALCANCE_TRABALHO,
+  CARGA_AVIAOZINHO,
   COM_ARTIGO,
+  MULTA_AVIAOZINHO,
+  TEMPO_XADREZ,
+  CHANCE_DENUNCIA,
   DURACAO_LICENCA,
   EMPREGOS,
   IDS_EMPREGOS,
@@ -29,7 +33,7 @@ import { DEF_CONSUMIVEIS, LOJAS, formatarDinheiro, lojaPerto, noBar, type Consum
 import { FAROL, PERGOLA, PRACA } from './layout';
 import { mulberry32 } from './sinuca';
 
-export type EstadoNpc = 'andando' | 'parado' | 'sentado' | 'indoBrigar' | 'discutindo' | 'indoDormir' | 'dormindo' | 'indoComprar' | 'comprando';
+export type EstadoNpc = 'andando' | 'parado' | 'sentado' | 'indoBrigar' | 'discutindo' | 'indoDormir' | 'dormindo' | 'indoComprar' | 'comprando' | 'indoEsperar' | 'esperando';
 
 export interface Npc {
   id: number;
@@ -53,7 +57,7 @@ export interface Npc {
   vendedor: string;
 }
 
-export type TipoTarefa = 'servir' | 'confusao' | 'acordar';
+export type TipoTarefa = 'servir' | 'confusao' | 'acordar' | 'entrega' | 'denuncia';
 
 export interface Tarefa {
   id: number;
@@ -81,6 +85,10 @@ export interface Trabalhador {
   bloqueadoAte: number;
   fiscalizadoEm: number;
   ganho: number;
+  /** Aviãozinho: encomendas no bolso, até quando fica no xadrez e quantas vezes já foi pego. */
+  carga: number;
+  detidoAte: number;
+  passagens: number;
 }
 
 export interface PessoaCtx {
@@ -103,6 +111,8 @@ export interface GanchosExpediente {
   radio(emprego: EmpregoId, texto: string): void;
   /** Mudou o emprego, o XP ou a licença (salvar e mandar o perfil). */
   mudou(id: string): void;
+  /** Foi detido (vai para o xadrez) ou foi solto. */
+  detido?(id: string, preso: boolean): void;
 }
 
 export interface Resumo {
@@ -151,8 +161,8 @@ const NOMES_FREGUESES = ['Seu Dedé', 'Dona Ritinha', 'Bigode', 'Toinho da Moto'
 
 const VEL = { passo: 1.25, pressa: 1.9 };
 /** Quanto tempo cada tarefa fica no quadro antes de "se resolver sozinha" (ms). */
-const VALIDADE = { servir: 150_000, confusao: 120_000, acordar: 160_000 } as const;
-const XP = { servir: 12, confusao: 16, acordar: 8, acordarJogador: 12, fiscalizar: 6, venda: 5 };
+const VALIDADE = { servir: 150_000, confusao: 120_000, acordar: 160_000, entrega: 120_000, denuncia: 45_000 } as const;
+const XP = { servir: 12, confusao: 16, acordar: 8, acordarJogador: 12, fiscalizar: 6, venda: 5, entrega: 10, prender: 20 };
 
 export class Expediente {
   readonly npcs: Npc[] = [];
@@ -182,12 +192,12 @@ export class Expediente {
 
   // ───────────── trabalhadores ─────────────
 
-  entrar(id: string, salvo?: { xp?: Partial<Record<EmpregoId, number>>; licencaAte?: number }): Trabalhador {
+  entrar(id: string, salvo?: { xp?: Partial<Record<EmpregoId, number>>; licencaAte?: number; detidoAte?: number }): Trabalhador {
     let t = this.trab.get(id);
     if (!t) {
-      const xp = { garcom: 0, gcm: 0, ambulante: 0 };
+      const xp = { garcom: 0, gcm: 0, ambulante: 0, aviaozinho: 0 };
       for (const e of IDS_EMPREGOS) xp[e] = Math.max(0, Math.floor(Number(salvo?.xp?.[e]) || 0));
-      t = { emprego: null, xp, licencaAte: Number(salvo?.licencaAte) || 0, bandeja: null, mini: null, advertencias: 0, bloqueadoAte: 0, fiscalizadoEm: 0, ganho: 0 };
+      t = { emprego: null, xp, licencaAte: Number(salvo?.licencaAte) || 0, bandeja: null, mini: null, advertencias: 0, bloqueadoAte: 0, fiscalizadoEm: 0, ganho: 0, carga: 0, detidoAte: Number(salvo?.detidoAte) || 0, passagens: 0 };
       this.trab.set(id, t);
     }
     return t;
@@ -200,9 +210,9 @@ export class Expediente {
   }
 
   /** O que salvar no perfil. */
-  salvavel(id: string): { xp: Record<EmpregoId, number>; licencaAte: number } | null {
+  salvavel(id: string): { xp: Record<EmpregoId, number>; licencaAte: number; detidoAte: number } | null {
     const t = this.trab.get(id);
-    return t ? { xp: { ...t.xp }, licencaAte: t.licencaAte } : null;
+    return t ? { xp: { ...t.xp }, licencaAte: t.licencaAte, detidoAte: t.detidoAte } : null;
   }
 
   deServico(e: EmpregoId): string[] {
@@ -220,7 +230,21 @@ export class Expediente {
       t.bandeja = null;
     }
     for (const n of this.npcs) if (n.vendedor === id) this.liberarNpc(n);
+    // entregas do aviãozinho somem junto (e quem esperava vai embora)
+    for (const tf of [...this.tarefas])
+      if (tf.tipo === 'entrega' && tf.pega === id) {
+        this.removerTarefa(tf);
+        for (const i of tf.npcs) {
+          const n = this.npcs[this.idx(i)];
+          if (n) this.liberarNpc(n);
+        }
+      }
     for (const tf of this.tarefas) if (tf.pega === id) tf.pega = '';
+  }
+
+  /** Quem está detido no xadrez agora. */
+  detidos(): string[] {
+    return [...this.trab.entries()].filter(([, t]) => t.detidoAte > this.agora).map(([id]) => id);
   }
 
   resumo(): Resumo {
@@ -252,12 +276,23 @@ export class Expediente {
         const p = EMPREGOS[e].ponto;
         if (Math.hypot(eu.x - p.x, eu.z - p.z) > p.raio + 0.6) return resp(false, `Bata o ponto em: ${p.nome}.`);
         if (eu.apagado) return;
+        if (t.detidoAte > agora) return resp(false, 'Detido no xadrez não bate ponto em lugar nenhum.');
         if (e === 'ambulante' && t.bloqueadoAte > agora) return resp(false, `Carrinho apreendido. Volta em ${Math.ceil((t.bloqueadoAte - agora) / 1000)} s.`);
         t.emprego = e;
         t.ganho = 0;
         t.advertencias = 0;
         this.g.mudou(id);
-        return resp(true, e === 'garcom' ? 'Ponto batido! Pedidos no balcão (G), entrega na mesa (G).' : e === 'gcm' ? 'Ponto batido! Fique de olho no rádio.' : 'Carrinho na mão! Os fregueses vêm até você.');
+        if (e === 'aviaozinho') t.carga = 0;
+        return resp(
+          true,
+          e === 'garcom'
+            ? 'Ponto batido! Pedidos no balcão, entrega na mesa (T).'
+            : e === 'gcm'
+              ? 'Ponto batido! Fique de olho no rádio.'
+              : e === 'ambulante'
+                ? 'Carrinho na mão! Os fregueses vêm até você.'
+                : 'Ninguém te viu aqui. Pegue a encomenda no orelhão (T) e não dê bandeira pra Guarda.',
+        );
       }
       case 'licenca': {
         const p = EMPREGOS.gcm.ponto;
@@ -300,6 +335,46 @@ export class Expediente {
     const e = t.emprego;
     if (!e) return resp(false, 'Você não está de serviço.');
     switch (m.acao) {
+      case 'encomenda': {
+        if (e !== 'aviaozinho') return;
+        const p = EMPREGOS.aviaozinho.ponto;
+        if (Math.hypot(eu.x - p.x, eu.z - p.z) > p.raio + 0.6) return resp(false, 'A encomenda sai do orelhão do beco.');
+        if (t.carga > 0) return resp(false, 'Entregue o que já está no bolso primeiro.');
+        t.carga = CARGA_AVIAOZINHO;
+        this.g.mudou(id);
+        this.novaEntrega(id);
+        return resp(true, `${CARGA_AVIAOZINHO} encomendas no bolso. O primeiro cliente já está esperando (📦 no mapa).`);
+      }
+      case 'abordar': {
+        if (e !== 'gcm') return;
+        const alvoId = typeof m.alvo === 'string' ? m.alvo : '';
+        const ta = this.trab.get(alvoId);
+        const pa = pessoas.find((p) => p.id === alvoId);
+        if (!ta || !pa || alvoId === id) return;
+        if (Math.hypot(pa.x - eu.x, pa.z - eu.z) > ALCANCE_TRABALHO + 0.6) return resp(false, 'Chegue mais perto para abordar.');
+        if (ta.detidoAte > agora) return resp(false, `${pa.nome} já está no xadrez.`);
+        const chave = `${id}>${alvoId}`;
+        if (agora - (this.fiscalPar.get(chave) ?? -1e12) < 45_000) return resp(false, 'Você acabou de abordar essa pessoa.');
+        this.fiscalPar.set(chave, agora);
+        if (ta.emprego === 'aviaozinho' && ta.carga > 0) {
+          // pego no flagra: perde a encomenda, paga multa e vai pro xadrez (sem violência, só a algema de brinquedo)
+          const multa = this.g.cobrar(alvoId, MULTA_AVIAOZINHO, 'multa: encomenda suspeita') ? MULTA_AVIAOZINHO : 0;
+          ta.carga = 0;
+          ta.passagens++;
+          this.largarServico(alvoId);
+          ta.detidoAte = agora + TEMPO_XADREZ;
+          this.g.detido?.(alvoId, true);
+          this.g.mudou(alvoId);
+          this.g.responder(alvoId, false, `Perdeu, aviãozinho! Encomenda apreendida${multa ? `, multa de ${formatarDinheiro(multa)}` : ''} e ${TEMPO_XADREZ / 1000} s no xadrez.`);
+          const valor = Math.round(EMPREGOS.gcm.base * 2 * bonusNivel(t.xp.gcm));
+          this.ganhar(id, 'gcm', valor, XP.prender, `deteve ${pa.nome}`);
+          this.g.radio('gcm', `📻 ${eu.nome} deteve ${pa.nome} com encomenda suspeita. Bom trabalho, equipe!`);
+          for (const tf of [...this.tarefas]) if (tf.tipo === 'denuncia') this.removerTarefa(tf);
+          return resp(true, `Flagrante! Encomenda apreendida e ${pa.nome} no xadrez. +${formatarDinheiro(valor)}`);
+        }
+        this.g.responder(alvoId, true, ta.emprego === 'aviaozinho' ? `${eu.nome} te abordou… mas o bolso estava vazio. Ufa!` : `${eu.nome}, da Guarda, te abordou: tudo certo, cidadão.`);
+        return resp(true, ta.emprego === 'aviaozinho' ? `${pa.nome} está limpo… por enquanto.` : `${pa.nome} está limpo. Desculpe o incômodo, cidadão!`);
+      }
       case 'pegar': {
         if (e !== 'garcom') return;
         if (lojaPerto(eu.x, eu.z) !== 'bar') return resp(false, 'Os pedidos saem do balcão do bar.');
@@ -347,6 +422,7 @@ export class Expediente {
         return resp(true, `Confusão resolvida no papo! +${formatarDinheiro(valor)}`);
       }
       case 'entregar': {
+        if (e === 'aviaozinho') return this.entregarEncomenda(id, eu, t);
         if (e !== 'garcom' || !t.bandeja) return;
         const tf = this.tarefas.find((x) => x.id === t.bandeja!.tarefa);
         if (!tf) {
@@ -442,6 +518,44 @@ export class Expediente {
     }
   }
 
+  /** Um passante vai esperar a encomenda num canto da praça ou da calçada. */
+  private novaEntrega(dono: string): void {
+    const livres = this.passantesLivres();
+    if (!livres.length) return;
+    const n = livres[Math.floor(this.r() * livres.length)];
+    const c = CAMINHOS[Math.floor(this.r() * CAMINHOS.length)];
+    n.estado = 'indoEsperar';
+    n.alvo = { x: c.x, z: c.z };
+    n.vendedor = dono;
+    n.t = 4;
+    this.novaTarefa({ tipo: 'entrega', emprego: 'aviaozinho', x: c.x, z: c.z, item: '', npcs: [n.id], jogador: '', cliente: n.nome });
+    const tf = this.tarefas[this.tarefas.length - 1];
+    tf.pega = dono;
+  }
+
+  private entregarEncomenda(id: string, eu: PessoaCtx, t: Trabalhador): void {
+    const resp = (ok: boolean, msg: string) => this.g.responder(id, ok, msg);
+    if (t.carga <= 0) return resp(false, 'Bolso vazio. Pegue a encomenda no orelhão do beco.');
+    const tf = this.tarefas.find((x) => x.tipo === 'entrega' && x.pega === id);
+    const n = tf && this.npcs[this.idx(tf.npcs[0])];
+    if (!tf || !n) return resp(false, 'Ninguém esperando agora.');
+    if (Math.hypot(n.x - eu.x, n.z - eu.z) > ALCANCE_TRABALHO + 0.4) return resp(false, `Leve até ${tf.cliente} (📦).`);
+    this.removerTarefa(tf);
+    this.dizer(n, 'Valeu… e você não me viu, hein!');
+    this.liberarNpc(n);
+    t.carga--;
+    const valor = Math.round(EMPREGOS.aviaozinho.base * bonusNivel(t.xp.aviaozinho));
+    this.ganhar(id, 'aviaozinho', valor, XP.entrega, 'entrega');
+    // o bairro é pequeno: alguém sempre vê
+    if (this.r() < CHANCE_DENUNCIA && this.deServico('gcm').length) {
+      this.novaTarefa({ tipo: 'denuncia', emprego: 'gcm', x: eu.x, z: eu.z, item: '', npcs: [], jogador: '', cliente: 'Denúncia anônima' });
+      this.g.radio('gcm', `📻 Denúncia anônima: movimento estranho ${onde(eu.x, eu.z)}. Aborde quem estiver de bobeira por lá (T).`);
+    }
+    if (t.carga > 0) this.novaEntrega(id);
+    this.g.mudou(id);
+    resp(true, `Entregue. +${formatarDinheiro(valor)}${t.carga ? ` · faltam ${t.carga}` : ' · bolso vazio, volte ao orelhão'}`);
+  }
+
   private ganhar(id: string, e: EmpregoId, valor: number, xp: number, motivo: string): void {
     const t = this.trab.get(id);
     if (!t) return;
@@ -534,6 +648,21 @@ export class Expediente {
         }
       } else for (const n of ns) this.liberarNpc(n);
     }
+
+    // aviãozinho com encomenda e sem cliente (o anterior cansou de esperar): chama outro
+    for (const id of this.deServico('aviaozinho')) {
+      const t = this.trab.get(id)!;
+      if (t.carga > 0 && !this.tarefas.some((x) => x.tipo === 'entrega' && x.pega === id)) this.novaEntrega(id);
+    }
+
+    // fim do xadrez
+    for (const [id, t] of this.trab)
+      if (t.detidoAte && t.detidoAte <= agora) {
+        t.detidoAte = 0;
+        this.g.detido?.(id, false);
+        this.g.mudou(id);
+        this.g.responder(id, true, 'Liberado do xadrez. Juízo, hein!');
+      }
 
     // jogador apagado vira chamado da guarda
     if (guardas)
@@ -634,6 +763,19 @@ export class Expediente {
           if (n.t <= 0) {
             n.t = 6;
             this.dizer(n, fala(this.r, 'dormindo'), 3);
+          }
+          break;
+        case 'indoEsperar':
+          if (this.andar(n, VEL.passo, dt)) {
+            n.estado = 'esperando';
+            n.t = 3;
+          }
+          break;
+        case 'esperando':
+          if (!this.tarefas.some((x) => x.tipo === 'entrega' && x.npcs.includes(n.id))) this.liberarNpc(n);
+          else if (n.t <= 0) {
+            n.t = 9 + this.r() * 6;
+            this.dizer(n, fala(this.r, 'esperando'), 3.5);
           }
           break;
         case 'indoComprar':

@@ -80,6 +80,7 @@ export class RemotePlayer {
   emprego = '';
   bandeja = '';
   licenca = false;
+  detido = false;
   /** Ombros de quem carrega este jogador (o Game preenche). */
   carona: { pos: THREE.Vector3; yaw: number } | null = null;
   private carregarPose = 0;
@@ -131,6 +132,7 @@ export class RemotePlayer {
     this.emprego = e.emprego ?? '';
     this.bandeja = e.bandeja ?? '';
     this.licenca = !!e.licenca;
+    this.detido = !!e.detido;
     this.carregadoPor = e.carregadoPor ?? '';
     this.carregando = e.carregando ?? '';
     if (e.seq === this.ultimoSeq) return;

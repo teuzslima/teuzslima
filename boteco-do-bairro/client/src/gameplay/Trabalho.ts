@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {
   ALCANCE_TRABALHO,
+  XADREZ,
   COPO,
   DEF_CONSUMIVEIS,
   EMPREGOS,
@@ -25,7 +26,7 @@ import {
 import type { Character } from '../entities/Character';
 import type { Rede, TrabPerfilRede } from '../net/Rede';
 import { Npcs3D, type NpcDesenho } from '../world/Npcs3D';
-import { criarCarrinho, placaLicenca, pontaLanterna, vestirFarda } from '../world/Farda';
+import { criarCarrinho, criarOrelhao, criarXadrez, placaLicenca, pontaLanterna, vestirFarda } from '../world/Farda';
 import { esc, type Painel } from '../ui/Painel';
 import { tocar } from '../audio/Sfx';
 import type { EconomiaLocal } from './Economia';
@@ -40,6 +41,7 @@ export interface PessoaTrab {
   emprego: string;
   licenca: boolean;
   apagado: boolean;
+  detido?: boolean;
 }
 
 interface Avisos {
@@ -94,6 +96,12 @@ export class Trabalho {
     this.hudEl = document.createElement('div');
     this.hudEl.className = 'trab-hud escondido';
     container.append(this.miniEl, this.hudEl);
+    // orelhão do beco e o xadrez da Guarda
+    const orelhao = criarOrelhao();
+    orelhao.position.set(EMPREGOS.aviaozinho.ponto.x, 0.15, EMPREGOS.aviaozinho.ponto.z - 0.6);
+    const xadrez = criarXadrez();
+    xadrez.position.set(XADREZ.x, 0.15, XADREZ.z);
+    scene.add(orelhao, xadrez);
     this.lanterna = new THREE.SpotLight('#fff1c4', 0, 14, 0.42, 0.5, 1.4);
     this.lanterna.castShadow = false;
     scene.add(this.lanterna, this.lanterna.target);
@@ -174,6 +182,7 @@ export class Trabalho {
     const antes = this.perfil;
     this.perfil = p;
     this.desvioRelogio = p.agora - Date.now();
+    if (this.painel.aberto && this.painel.dono.startsWith('trab:')) this.redesenharPainel();
     // o servidor abriu um minijogo
     if (p.mini && !antes.mini) this.abrirMini(p.mini.tipo, p.mini.seq, p.bandeja?.item ?? this.itemDaTarefa(p.mini.tarefa));
     if (!p.mini && this.mini && !antes.mini) {
@@ -208,6 +217,9 @@ export class Trabalho {
       bandeja: t.bandeja,
       mini: t.mini ? { tipo: t.mini.tipo, seq: t.mini.seq, tarefa: t.mini.tarefa } : null,
       ganho: t.ganho,
+      carga: t.carga,
+      detidoAte: t.detidoAte,
+      passagens: t.passagens,
       advertencias: t.advertencias,
       bloqueadoAte: t.bloqueadoAte,
       agora: Date.now(),
@@ -221,6 +233,12 @@ export class Trabalho {
   /** Item que vai na bandeja (o Game mostra na mão). */
   get bandeja(): string {
     return this.meuPerfil().bandeja?.item ?? '';
+  }
+
+  /** Segundos que faltam no xadrez (0 = livre). */
+  detidoSeg(): number {
+    const ate = this.meuPerfil().detidoAte ?? 0;
+    return Math.max(0, Math.ceil((ate - this.agora()) / 1000));
   }
 
   get minijogo(): boolean {
@@ -279,7 +297,7 @@ export class Trabalho {
 
     // fardas e carrinhos de todo mundo
     const meu = this.meuPerfil();
-    const todos: PessoaTrab[] = [{ ...eu, id: this.meuId, emprego: meu.emprego ?? '', licenca: meu.licencaAte > this.agora() }, ...outros];
+    const todos: PessoaTrab[] = [{ ...eu, id: this.meuId, emprego: meu.emprego === 'aviaozinho' ? '' : (meu.emprego ?? ''), licenca: meu.licencaAte > this.agora() }, ...outros];
     const comCarrinho = new Set<string>();
     for (const p of todos) {
       if ((this.fardas.get(p.char) ?? '') !== p.emprego) {
@@ -328,10 +346,11 @@ export class Trabalho {
     for (const t of this.tarefas) {
       const meuPedido = t.jogador === this.meuId && t.tipo === 'servir';
       if (t.emprego !== emprego && !meuPedido) continue;
+      if (t.tipo === 'entrega' && t.pega !== this.meuId) continue;
       if (t.jogador === this.meuId && !meuPedido) continue;
       ver.add(t.id);
       let s = this.marcadores.get(t.id);
-      const icone = t.tipo === 'servir' ? (t.pega === this.meuId ? '🍺' : '❗') : t.tipo === 'confusao' ? '💢' : '💤';
+      const icone = t.tipo === 'servir' ? (t.pega === this.meuId ? '🍺' : '❗') : t.tipo === 'confusao' ? '💢' : t.tipo === 'entrega' ? '📦' : t.tipo === 'denuncia' ? '🚨' : '💤';
       if (!s) {
         s = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.icone(icone), depthTest: false, transparent: true }));
         s.renderOrder = 10;
@@ -440,7 +459,7 @@ export class Trabalho {
   /** O que o T faria aqui (para a dica e para agir). */
   private oQueFazer(): { dica: string; fazer: () => void } | null {
     const eu = this.eu;
-    if (!eu || this.mini || eu.apagado) return null;
+    if (!eu || this.mini || eu.apagado || this.detidoSeg() > 0) return null;
     const { x, z } = eu.pos;
     const p = this.meuPerfil();
     const e = p.emprego as EmpregoId | null;
@@ -464,6 +483,27 @@ export class Trabalho {
       const amb = this.ambulantePerto(x, z);
       if (amb) return { dica: `T · conferir a licença de ${amb.nome}`, fazer: () => this.enviar({ acao: 'fiscalizar', alvo: amb.id }) };
     }
+    if (e === 'aviaozinho' && (p.carga ?? 0) > 0) {
+      const tf = this.tarefas.find((t) => t.tipo === 'entrega' && t.pega === this.meuId);
+      const n = tf && this.npcs.posicao(String(tf.npcs[0]));
+      if (tf && n && Math.hypot(n.x - x, n.z - z) < ALCANCE_TRABALHO + 0.3) return { dica: `T · passar a encomenda para ${tf.cliente}`, fazer: () => this.enviar({ acao: 'entregar' }) };
+    }
+    if (e === 'gcm') {
+      // abordagem: qualquer um por perto (o aviãozinho anda à paisana)
+      let alvo: PessoaTrab | null = null;
+      let md = ALCANCE_TRABALHO + 0.3;
+      for (const o of this.outros) {
+        const d = Math.hypot(o.pos.x - x, o.pos.z - z);
+        if (d < md && !o.detido && !o.apagado) {
+          md = d;
+          alvo = o;
+        }
+      }
+      if (alvo) {
+        const a = alvo;
+        return { dica: `T · abordar ${a.nome}`, fazer: () => this.enviar({ acao: 'abordar', alvo: a.id }) };
+      }
+    }
     if (e === 'ambulante') {
       const f = this.freguesMeu();
       if (f) return { dica: `T · atender ${f.nome}`, fazer: () => this.abrirPainel(`trab:vender:${f.id}`) };
@@ -486,6 +526,7 @@ export class Trabalho {
     if (e === 'garcom') this.avisos.toast(this.tarefas.some((t) => t.tipo === 'servir') ? 'Os pedidos saem do balcão do bar (T lá).' : 'Sem pedidos agora. Os fregueses chamam pelo rádio.');
     else if (e === 'gcm') this.avisos.toast('Nada aqui. Fique de olho no rádio 📻.');
     else if (e === 'ambulante') this.avisos.toast('Os fregueses vêm até o carrinho. Fique onde passa gente (praça, calçadas).');
+    else if (e === 'aviaozinho') this.avisos.toast((this.meuPerfil().carga ?? 0) > 0 ? 'Siga o 📦: tem cliente esperando. Cuidado com a Guarda!' : 'Bolso vazio: pegue a encomenda no orelhão do beco (T lá).');
     else this.avisos.toast('T: trabalho. Bata o ponto no bar (garçom), na Base da Guarda ou no depósito de carrinhos da praça.');
   }
 
@@ -528,6 +569,11 @@ export class Trabalho {
         : outro
           ? `<p class="trab-obs">Você está de serviço como ${esc(outro)}. Saia de lá primeiro.</p>`
           : `<button data-acao="ponto:${e}" data-tecla="1" ${bloq ? 'disabled' : ''}>1 · Bater o ponto${bloq ? ` (carrinho volta em ${bloq}s)` : ''}</button>`;
+      if (e === 'aviaozinho' && deServico) {
+        const c = p.carga ?? 0;
+        botoes += `<button data-acao="encomenda" data-tecla="2" ${c ? 'disabled' : ''}>2 · Pegar a encomenda${c ? ` (ainda tem ${c} no bolso)` : ''}</button>`;
+        if (p.passagens) botoes += `<p class="trab-obs">Passagens pelo xadrez hoje: ${p.passagens}</p>`;
+      }
       if (e === 'gcm') {
         const lic = p.licencaAte > this.agora();
         botoes += `<button data-acao="licenca" data-tecla="2" ${lic ? 'disabled' : ''}>2 · Licença de ambulante · ${formatarDinheiro(PRECO_LICENCA)}${lic ? ` (vale até ${new Date(p.licencaAte - this.desvioRelogio).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })})` : ''}</button>`;
@@ -565,6 +611,10 @@ export class Trabalho {
     const [acao, x, y] = a.split(':');
     if (acao === 'ponto') this.enviar(x ? { acao: 'ponto', emprego: x } : { acao: 'ponto' });
     else if (acao === 'licenca') this.enviar({ acao: 'licenca' });
+    else if (acao === 'encomenda') {
+      this.enviar({ acao: 'encomenda' });
+      return this.painel.fechar();
+    }
     else if (acao === 'vender') {
       this.enviar({ acao: 'vender', npc: Number(x), produto: y });
       return void setTimeout(() => this.painel.dono.startsWith('trab:vender') && !this.freguesMeu() && this.painel.fechar(), 150);
@@ -685,6 +735,7 @@ export class Trabalho {
     let linha = '';
     if (e === 'garcom') linha = p.bandeja ? `Na bandeja: ${DEF_CONSUMIVEIS[p.bandeja.item as Consumivel]?.icone ?? ''} ${esc(this.tarefas.find((t) => t.id === p.bandeja!.tarefa)?.cliente ?? '')}` : `Pedidos na fila: ${minhas}`;
     else if (e === 'gcm') linha = `Chamados: ${minhas}`;
+    else if (e === 'aviaozinho') linha = `Encomendas no bolso: ${p.carga ?? 0} 📦 · à paisana`;
     else linha = p.licencaAte > this.agora() ? 'Licença em dia ✓' : `Sem licença${p.advertencias ? ` · ${p.advertencias} advertência` : ''}`;
     const html = `<b>${def.icone} ${esc(def.nome)}</b> · nível ${prox.nivel}
       <span class="trab-barra"><i style="width:${Math.round(((prox.total - prox.falta) / prox.total) * 100)}%"></i></span>

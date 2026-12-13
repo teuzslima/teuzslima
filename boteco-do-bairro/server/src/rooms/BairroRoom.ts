@@ -251,6 +251,8 @@ export class BairroRoom extends Room<{ state: EstadoBairro }> {
       } else ex.salto = { p: m.p, desde: agora, ultimo: agora };
     }
     ex.ultimoMov = agora;
+    // no xadrez a posição é a da gaiola (o servidor segura)
+    if (j.detido) ok = false;
     if (ok) {
       j.x = m.p[0];
       j.y = m.p[1];
