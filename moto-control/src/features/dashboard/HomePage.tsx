@@ -138,6 +138,24 @@ export function HomePage() {
         </div>
       </div>
 
+      {/* Destinos da tabela - 1 toque */}
+      <div>
+        <SectionTitle>Destinos frequentes · tabela{night && d.settings.doubleTableAtNight ? ' ×2' : ''}</SectionTitle>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          {a.frequent.map((dest) => (
+            <button
+              key={dest.id}
+              onClick={() => a.quickDestination(dest)}
+              className="rounded-xl border border-line/70 bg-surface px-2.5 py-2.5 text-left transition active:scale-95"
+            >
+              <p className="truncate text-[12px] font-medium text-ink-2">{dest.name}</p>
+              <p className="text-[15px] font-bold tabular text-income">{formatBRL(suggestedFare('urbana', time, d.settings, { destinationId: dest.id }))}</p>
+            </button>
+          ))}
+        </div>
+        <p className="mt-1.5 px-1 text-[11px] text-ink-3">Outro bairro ou Guarita PA4: toque em “Nova corrida” e busque na tabela.</p>
+      </div>
+
       {/* Ações */}
       <div className="grid grid-cols-4 gap-2">
         {[

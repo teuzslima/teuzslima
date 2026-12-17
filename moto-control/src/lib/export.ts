@@ -60,8 +60,8 @@ export function buildCsv(kind: CsvKind, backup: BackupFile, analysis: Analysis):
   switch (kind) {
     case 'corridas':
       return csv([
-        ['id', 'data', 'horario', 'dia_operacional', 'tipo', 'valor_R$', 'tarifa_sugerida_R$', 'km', 'pagamento', 'turno_id', 'periodo_tarifa', 'observacoes'],
-        ...analysis.rides.map((r) => [r.id, formatDateBR(r.date), r.time, formatDateBR(r.opDate), RIDE_TYPE_LABEL[r.type], money(r.valueCents), money(r.suggestedCents), dec(r.km, 1), PAYMENT_LABEL[r.payment], r.shiftId ?? '', r.period, r.notes ?? '']),
+        ['id', 'data', 'horario', 'dia_operacional', 'tipo', 'destino', 'guarita', 'valor_R$', 'tarifa_sugerida_R$', 'km', 'pagamento', 'turno_id', 'periodo_tarifa', 'observacoes'],
+        ...analysis.rides.map((r) => [r.id, formatDateBR(r.date), r.time, formatDateBR(r.opDate), RIDE_TYPE_LABEL[r.type], r.destinationName ?? '', r.guarita ? 'sim' : '', money(r.valueCents), money(r.suggestedCents), dec(r.km, 1), PAYMENT_LABEL[r.payment], r.shiftId ?? '', r.period, r.notes ?? '']),
       ]);
     case 'abastecimentos':
       return csv([

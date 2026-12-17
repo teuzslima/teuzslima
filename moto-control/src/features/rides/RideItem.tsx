@@ -15,8 +15,9 @@ export function RideItem({ ride, showDate = true }: { ride: RideView; showDate?:
           {ride.type === 'btn' ? 'BTN' : 'URB'}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1.5 text-[15px] font-medium">
-            {RIDE_TYPE_LABEL[ride.type]}
+          <p className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium">
+            <span className="truncate">{ride.destinationName ?? RIDE_TYPE_LABEL[ride.type]}</span>
+            {ride.guarita && <Badge tone="info">guarita</Badge>}
             {ride.period === 'madrugada' && <Moon size={13} className="text-warn" aria-label="madrugada" />}
             {ride.valueCents !== ride.suggestedCents && <Badge tone="warn">manual</Badge>}
           </p>

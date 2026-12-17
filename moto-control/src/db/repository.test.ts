@@ -64,3 +64,20 @@ describe('Repositório (IndexedDB)', () => {
     expect(b.rides.find((x) => x.id === r.id)?.shiftId).toBeNull();
   });
 });
+
+describe('Tabela de preços no banco', () => {
+  it('backup antigo sem tabela recebe a tabela padrão; corrida guarda destino', async () => {
+    const r = await repo.addRide({ date: '2026-12-18', time: '09:00', type: 'urbana', valueCents: 700, suggestedCents: 700, payment: 'pix', destinationId: 'centro', destinationName: 'Centro', guarita: false });
+    expect(r.destinationName).toBe('Centro');
+    const b = JSON.parse(JSON.stringify(await repo.exportBackup()));
+    delete b.settings.destinations;
+    delete b.settings.doubleTableAtNight;
+    await repo.restoreBackup(b);
+    const s = await repo.getSettings();
+    expect(s.destinations.length).toBe(80);
+    expect(s.doubleTableAtNight).toBe(true);
+  });
+  it('rejeita destino com preço zero', async () => {
+    await expect(repo.saveSettings({ destinations: [{ id: 'x', name: 'X', priceCents: 0 }] })).rejects.toThrow(/maior que zero/);
+  });
+});

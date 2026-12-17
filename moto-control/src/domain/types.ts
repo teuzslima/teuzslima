@@ -40,6 +40,11 @@ export interface Ride {
   suggestedCents: number;
   km?: number | null; // distância da corrida, quando conhecida
   payment: PaymentMethod;
+  /** Destino da tabela de preços (id) e nome gravado no momento do registro. */
+  destinationId?: string | null;
+  destinationName?: string | null;
+  /** Corrida para a Guarita PA4 (acréscimo da tabela). */
+  guarita?: boolean;
   shiftId?: string | null;
   notes?: string;
   createdAt: string; // ISO
@@ -88,6 +93,13 @@ export interface Expense {
   updatedAt: string;
 }
 
+export interface Destination {
+  id: string;
+  name: string;
+  /** Preço diurno da tabela (centavos). */
+  priceCents: number;
+}
+
 export interface MaintenanceInterval {
   category: MaintenanceCategory;
   /** Intervalo em km entre manutenções desta categoria (0 = sem alerta). */
@@ -104,6 +116,12 @@ export interface Settings {
   /** Hora (0-23) a partir da qual a tarifa da madrugada termina. Ex.: 6 => 00:00 até 05:59. */
   nightTariffEndHour: number;
   defaultPayment: PaymentMethod;
+  /** Tabela de preços por bairro/destino. */
+  destinations: Destination[];
+  /** Dobrar o valor da tabela na madrugada. */
+  doubleTableAtNight: boolean;
+  /** Acréscimo para corridas até a Guarita PA4 (centavos). */
+  guaritaSurchargeCents: number;
 
   // Combustível
   referenceKmPerLiter: number;

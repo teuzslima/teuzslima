@@ -1,3 +1,4 @@
+import { DEFAULT_DESTINATIONS } from './destinations';
 import type {
   MaintenanceCategory,
   OtherExpenseCategory,
@@ -15,6 +16,9 @@ export const DEFAULT_SETTINGS: Settings = {
   btnNightCents: 2400,
   nightTariffEndHour: 6,
   defaultPayment: 'dinheiro',
+  destinations: DEFAULT_DESTINATIONS,
+  doubleTableAtNight: true,
+  guaritaSurchargeCents: 100,
 
   referenceKmPerLiter: 36,
   referenceFuelPriceCents: 700,

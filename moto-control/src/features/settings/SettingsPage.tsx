@@ -11,6 +11,7 @@ import { centsToInput, formatBRL, formatPerKm, numberToInput, parseBRLToCents, p
 import { daysBetweenInclusive, weekdayOf, eachDay } from '../../domain/dates';
 import { theoreticalCostPerKmCents } from '../../domain/finance';
 import { backupFilename, downloadFile } from '../../lib/export';
+import { DestinationTableEditor } from './DestinationTableEditor';
 
 interface FormValues {
   urbanDay: string;
@@ -166,7 +167,7 @@ export function SettingsPage() {
   return (
     <Page title="Configurações" subtitle="Tarifas, custos, metas e backup">
       <form onSubmit={save} noValidate className="space-y-4">
-        <SectionTitle>Tarifas</SectionTitle>
+        <SectionTitle>Tarifas sem destino</SectionTitle>
         <Card className="space-y-3">
           <p className="text-xs text-ink-3">Antes da meia-noite</p>
           <div className="grid grid-cols-2 gap-3">
@@ -291,6 +292,9 @@ export function SettingsPage() {
           </Button>
         </div>
       </form>
+
+      <SectionTitle>Tabela de preços por bairro</SectionTitle>
+      <DestinationTableEditor settings={d.settings} />
 
       <SectionTitle>Backup e dados</SectionTitle>
       <Card className="space-y-3">

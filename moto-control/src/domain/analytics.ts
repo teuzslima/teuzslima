@@ -240,6 +240,31 @@ export function buildInsights(summary: PeriodSummary, analysis: Analysis): Insig
     }
   }
 
+  // 5b. Destino mais rentável
+  {
+    const q = 'Qual bairro/destino gera mais receita?';
+    const map = new Map<string, { count: number; revenue: number }>();
+    for (const r of rides) {
+      if (!r.destinationName) continue;
+      const row = map.get(r.destinationName) ?? { count: 0, revenue: 0 };
+      row.count++;
+      row.revenue += r.valueCents;
+      map.set(r.destinationName, row);
+    }
+    const withDest = [...map.values()].reduce((a, x) => a + x.count, 0);
+    if (withDest < MIN_RIDES) out.push(insufficient('dest', q, `Registre ao menos ${MIN_RIDES} corridas escolhendo o destino da tabela (há ${withDest}).`));
+    else {
+      const top = [...map.entries()].sort((a, b) => b[1].revenue - a[1].revenue).slice(0, 3);
+      out.push({
+        id: 'dest',
+        question: q,
+        answer: top[0][0],
+        detail: top.map(([n, x]) => `${n}: ${formatBRL(x.revenue)} (${x.count})`).join(' · '),
+        sufficient: true,
+      });
+    }
+  }
+
   // 6. Ganho por hora
   {
     const q = 'Quanto ganho por hora?';

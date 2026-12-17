@@ -1,7 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { useAppData } from '../hooks/useAppData';
 import { repo, ValidationError } from '../db/repository';
-import type { Expense, FuelRecord, Ride, RideType, Shift } from '../domain/types';
+import type { Destination, Expense, FuelRecord, Ride, RideType, Shift } from '../domain/types';
+import { typeForDestination } from '../domain/destinations';
+import { frequentDestinations } from './rides/DestinationPicker';
 import { Sheet, useFeedback } from '../components/ui';
 import { RideForm } from './rides/RideForm';
 import { FuelForm } from './fuel/FuelForm';
@@ -39,6 +41,9 @@ type SheetState =
 interface Actions {
   openRide: (ride?: Ride | null) => void;
   quickRide: (type: RideType) => Promise<void>;
+  /** Registra corrida com 1 toque para um destino da tabela. */
+  quickDestination: (d: Destination) => Promise<void>;
+  frequent: Destination[];
   openFuel: (rec?: FuelRecord | null) => void;
   startShift: () => void;
   closeShift: () => void;
@@ -85,35 +90,47 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
     return sorted[0]?.pricePerLiterCents ?? d.settings.referenceFuelPriceCents;
   }, [d.fuel, d.settings.referenceFuelPriceCents]);
 
+  const frequent = useMemo(() => frequentDestinations(d.rides, d.settings), [d.rides, d.settings]);
+
+  const addQuick = useCallback(
+    async (type: RideType, dest: Destination | null) => {
+      const time = nowTime();
+      const fare = suggestedFare(type, time, d.settings, { destinationId: dest?.id ?? null });
+      let created: Ride | null = null;
+      const ok = await run(async () => {
+        created = await repo.addRide({
+          date: todayISO(),
+          time,
+          type,
+          valueCents: fare,
+          suggestedCents: fare,
+          payment: d.settings.defaultPayment,
+          shiftId: d.activeShift?.id ?? null,
+          km: null,
+          destinationId: dest?.id ?? null,
+          destinationName: dest?.name ?? null,
+          guarita: false,
+        });
+      });
+      if (ok && created) {
+        const r: Ride = created;
+        toast(`${dest ? dest.name : RIDE_TYPE_LABEL[type]} ${formatBRL(fare)} registrada`, 'success', {
+          label: 'Desfazer',
+          onClick: () => {
+            void repo.deleteRide(r.id).then(() => toast('Corrida removida', 'info'));
+          },
+        });
+      }
+    },
+    [d.settings, d.activeShift, run, toast],
+  );
+
   const actions: Actions = useMemo(
     () => ({
+      frequent,
+      quickDestination: (dest) => addQuick(typeForDestination(dest.name) ?? 'urbana', dest),
       openRide: (ride = null) => setSheet({ kind: 'ride', ride }),
-      quickRide: async (type) => {
-        const time = nowTime();
-        const fare = suggestedFare(type, time, d.settings);
-        let created: Ride | null = null;
-        const ok = await run(async () => {
-          created = await repo.addRide({
-            date: todayISO(),
-            time,
-            type,
-            valueCents: fare,
-            suggestedCents: fare,
-            payment: d.settings.defaultPayment,
-            shiftId: d.activeShift?.id ?? null,
-            km: null,
-          });
-        });
-        if (ok && created) {
-          const r: Ride = created;
-          toast(`${RIDE_TYPE_LABEL[type]} ${formatBRL(fare)} registrada`, 'success', {
-            label: 'Desfazer',
-            onClick: () => {
-              void repo.deleteRide(r.id).then(() => toast('Corrida removida', 'info'));
-            },
-          });
-        }
-      },
+      quickRide: (type) => addQuick(type, null),
       openFuel: (record = null) => setSheet({ kind: 'fuel', record }),
       startShift: () => {
         if (d.activeShift) {
@@ -157,7 +174,7 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [d.settings, d.activeShift, run, toast, confirm],
+    [d.activeShift, toast, confirm, run, frequent, addQuick],
   );
 
   const summaryView = sheet?.kind === 'shiftSummary' ? d.analysis.shifts.find((s) => s.shift.id === sheet.shiftId) : undefined;
@@ -173,6 +190,7 @@ export function ActionsProvider({ children }: { children: ReactNode }) {
             settings={d.settings}
             shifts={d.shifts}
             activeShift={d.activeShift}
+            frequent={frequent}
             onCancel={close}
             onSubmit={async (v) => {
               const ok = await run(

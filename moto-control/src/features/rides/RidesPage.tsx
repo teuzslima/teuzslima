@@ -28,7 +28,7 @@ export function RidesPage() {
       if (type !== 'todas' && r.type !== type) return false;
       if (pay !== 'todos' && r.payment !== pay) return false;
       if (term) {
-        const hay = `${r.notes ?? ''} ${formatDateBR(r.date)} ${r.time} ${formatBRL(r.valueCents)} ${PAYMENT_LABEL[r.payment]}`.toLowerCase();
+        const hay = `${r.destinationName ?? ''} ${r.notes ?? ''} ${formatDateBR(r.date)} ${r.time} ${formatBRL(r.valueCents)} ${PAYMENT_LABEL[r.payment]}`.toLowerCase();
         if (!hay.includes(term)) return false;
       }
       return true;
@@ -62,7 +62,7 @@ export function RidesPage() {
       <PeriodFilter value={period} onChange={setPeriod} />
       <div className="relative">
         <Search size={17} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-3" />
-        <Input placeholder="Buscar (observação, valor, data...)" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
+        <Input placeholder="Buscar (bairro, observação, valor...)" value={q} onChange={(e) => setQ(e.target.value)} className="pl-10" />
       </div>
       <div className="grid grid-cols-3 gap-2">
         <Select value={type} onChange={(e) => setType(e.target.value as typeof type)} aria-label="Tipo">
