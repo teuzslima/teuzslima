@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd moto-control && npm ci",
+  "buildCommand": "cd moto-control && npm run build",
+  "outputDirectory": "moto-control/dist"
+}
