@@ -145,7 +145,7 @@ export function RideForm({
         <span className="text-sm">
           Guarita PA4 <span className="text-ink-3">(+{formatBRL(settings.guaritaSurchargeCents)})</span>
         </span>
-        <input type="checkbox" className="h-5 w-5 accent-[#22c55e]" {...register('guarita')} />
+        <input type="checkbox" className="h-5 w-5 accent-[#ff6502]" {...register('guarita')} />
       </label>
 
       <Controller
@@ -174,7 +174,7 @@ export function RideForm({
             {manualValue.current && valueCents !== suggested && (
               <button
                 type="button"
-                className="ml-1 font-semibold text-warn"
+                className="ml-1 font-semibold text-brand"
                 onClick={() => {
                   manualValue.current = false;
                   setValue('value', centsToInput(suggested));

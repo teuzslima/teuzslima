@@ -28,8 +28,8 @@ export function DestinationPicker({
 
   if (value) {
     return (
-      <div className="flex items-center gap-3 rounded-xl border border-income/40 bg-income-soft px-3.5 py-2.5">
-        <MapPin size={18} className="shrink-0 text-income" />
+      <div className="flex items-center gap-3 rounded-xl border border-brand/50 bg-brand-soft px-3.5 py-2.5">
+        <MapPin size={18} className="shrink-0 text-brand" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{selected?.name ?? fallbackName ?? 'Destino removido da tabela'}</p>
           <p className="text-xs text-ink-2">
@@ -51,7 +51,7 @@ export function DestinationPicker({
           value={term}
           onChange={(e) => setTerm(e.target.value)}
           placeholder="Buscar bairro (ex.: centro, btn, prainha)"
-          className="h-12 w-full rounded-xl border border-line bg-surface-2 pl-10 pr-3.5 text-ink outline-none placeholder:text-ink-3 focus:border-ink-2"
+          className="h-12 w-full rounded-xl border border-line bg-surface-2 pl-10 pr-3.5 text-ink outline-none placeholder:text-ink-3 focus:border-brand"
           aria-label="Buscar destino"
           autoComplete="off"
         />
@@ -70,7 +70,7 @@ export function DestinationPicker({
                 className="flex w-full items-center justify-between border-b border-line/60 bg-surface-2 px-3.5 py-3 text-left last:border-0 active:bg-surface-3"
               >
                 <span className="font-medium">{d.name}</span>
-                <span className="tabular text-sm font-semibold text-income">{formatBRL(d.priceCents * mult)}</span>
+                <span className="tabular text-sm font-semibold text-brand">{formatBRL(d.priceCents * mult)}</span>
               </button>
             ))}
           </div>
@@ -87,7 +87,7 @@ export function DestinationPicker({
                 onClick={() => onChange(d)}
                 className={cx('h-9 rounded-full border border-line bg-surface-2 px-3 text-sm font-medium text-ink-2 active:scale-95')}
               >
-                {d.name} · <span className="tabular text-income">{formatBRL(d.priceCents * mult)}</span>
+                {d.name} · <span className="tabular text-brand">{formatBRL(d.priceCents * mult)}</span>
               </button>
             ))}
           </div>

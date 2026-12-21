@@ -71,10 +71,10 @@ export function HomePage() {
 
   return (
     <Page
-      title="Moto Control"
+      title={<>Moto <span className="text-brand">Control</span></>}
       subtitle={`${weekday}, ${formatDateBR(today)} · Paulo Afonso`}
       action={
-        <Badge tone={night ? 'warn' : 'info'}>
+        <Badge tone={night ? 'warn' : 'neutral'}>
           {night ? <Moon size={12} /> : <Sun size={12} />}
           {night ? 'Tarifa madrugada' : 'Tarifa normal'}
         </Badge>
@@ -128,11 +128,11 @@ export function HomePage() {
             <button
               key={type}
               onClick={() => a.quickRide(type)}
-              className="group relative overflow-hidden rounded-2xl border border-income/30 bg-income-soft p-4 text-left transition active:scale-[0.97]"
+              className="group relative overflow-hidden rounded-2xl border border-brand/40 bg-gradient-to-br from-brand-soft to-surface p-4 text-left transition active:scale-[0.97]"
             >
-              <Zap size={18} className="text-income" />
+              <Zap size={18} className="text-brand" />
               <p className="mt-2 text-sm font-medium text-ink-2">{type === 'urbana' ? 'Urbana' : 'BTN / Longa'}</p>
-              <p className="text-2xl font-bold tabular text-income">{formatBRL(suggestedFare(type, time, d.settings))}</p>
+              <p className="text-2xl font-bold tabular text-ink">{formatBRL(suggestedFare(type, time, d.settings))}</p>
             </button>
           ))}
         </div>
@@ -146,10 +146,10 @@ export function HomePage() {
             <button
               key={dest.id}
               onClick={() => a.quickDestination(dest)}
-              className="rounded-xl border border-line/70 bg-surface px-2.5 py-2.5 text-left transition active:scale-95"
+              className="rounded-xl border border-line/70 bg-surface px-2.5 py-2.5 text-left transition active:scale-95 active:border-brand"
             >
               <p className="truncate text-[12px] font-medium text-ink-2">{dest.name}</p>
-              <p className="text-[15px] font-bold tabular text-income">{formatBRL(suggestedFare('urbana', time, d.settings, { destinationId: dest.id }))}</p>
+              <p className="text-[15px] font-bold tabular text-brand">{formatBRL(suggestedFare('urbana', time, d.settings, { destinationId: dest.id }))}</p>
             </button>
           ))}
         </div>

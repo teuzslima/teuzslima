@@ -14,8 +14,8 @@ async function render(size, file, pad = 0, bg = 'transparent') {
 }
 await render(192, 'icon-192.png');
 await render(512, 'icon-512.png');
-await render(512, 'icon-maskable-512.png', 56, '#0b0d10');
-await render(180, 'apple-touch-icon.png', 0, '#0b0d10');
+await render(512, 'icon-maskable-512.png', 56, '#050505');
+await render(180, 'apple-touch-icon.png', 0, '#050505');
 await browser.close();
 console.log('ícones gerados');
 

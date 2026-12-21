@@ -22,9 +22,9 @@ export function BottomNav({ current }: { current: Route }) {
               key={it.route}
               onClick={() => navigate(it.route)}
               aria-current={on ? 'page' : undefined}
-              className={cx('flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10.5px] font-medium transition', on ? 'text-ink' : 'text-ink-3')}
+              className={cx('flex flex-col items-center gap-1 pt-2.5 pb-2 text-[10.5px] font-medium transition', on ? 'text-brand' : 'text-ink-3')}
             >
-              <span className={cx('grid h-7 w-12 place-items-center rounded-full transition', on && 'bg-surface-3')}>
+              <span className={cx('grid h-7 w-12 place-items-center rounded-full transition', on && 'bg-brand-soft')}>
                 <it.icon size={20} strokeWidth={on ? 2.4 : 2} />
               </span>
               {it.label}

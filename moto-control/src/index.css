@@ -1,14 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-bg: #0b0d10;
-  --color-surface: #14171c;
-  --color-surface-2: #1b1f26;
-  --color-surface-3: #242a33;
-  --color-line: #2a3039;
+  --color-bg: #050505;
+  --color-surface: #121212;
+  --color-surface-2: #1a1a1a;
+  --color-surface-3: #262626;
+  --color-line: #2b2b2b;
+  /* Laranja da Central Moto Táxi (amostrado da tabela de preços) */
+  --color-brand: #ff6502;
+  --color-brand-2: #ff8a3d;
+  --color-brand-soft: #2a1203;
+  --color-on-brand: #0a0a0a;
   --color-ink: #eef1f5;
-  --color-ink-2: #a3acb9;
-  --color-ink-3: #6b7482;
+  --color-ink-2: #b0b0b0;
+  --color-ink-3: #767676;
   --color-income: #22c55e;
   --color-income-soft: #0f2a1b;
   --color-expense: #f2545b;

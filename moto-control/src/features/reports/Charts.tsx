@@ -18,14 +18,14 @@ import { Card } from '../../components/ui';
 import type { DailyPoint } from '../../domain/analytics';
 import { formatBRL, formatNumber } from '../../domain/money';
 
-/* Paleta validada para fundo escuro (#14171c): azul/verde e azul/laranja passam CVD e contraste. */
+/* Paleta validada para fundo escuro (#121212): azul/verde e azul/laranja passam CVD e contraste. */
 export const C = {
   blue: '#338ced',
   orange: '#e76624',
   green: '#0aac23',
   red: '#eb6263',
-  grid: '#262c35',
-  axis: '#6b7482',
+  grid: '#262626',
+  axis: '#767676',
 };
 
 const brl = (v: number) => formatBRL(v * 100);
@@ -192,7 +192,7 @@ export function CumulativeProfitChart({ data }: { data: DailyPoint[] }) {
         <XAxis dataKey="label" {...axisProps} minTickGap={16} />
         <YAxis {...axisProps} tickFormatter={brlShort} width={52} />
         <Tooltip cursor={{ stroke: C.axis, strokeDasharray: '3 3' }} content={<DarkTooltip fmt={(_, v) => brl(v)} />} />
-        <Area type="monotone" dataKey="cumulativeProfit" name="Acumulado" stroke={C.green} strokeWidth={2} fill="url(#gCum)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#14171c' }} />
+        <Area type="monotone" dataKey="cumulativeProfit" name="Acumulado" stroke={C.green} strokeWidth={2} fill="url(#gCum)" dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#121212' }} />
       </AreaChart>
     </ChartCard>
   );
@@ -255,7 +255,7 @@ export function SplitChart({ title, subtitle, data }: { title: string; subtitle?
     >
       <BarChart data={data} layout="vertical" margin={{ left: 4, right: 118 }} barCategoryGap={10}>
         <XAxis type="number" hide />
-        <YAxis type="category" dataKey="name" {...axisProps} width={96} tick={{ fill: '#a3acb9', fontSize: 11.5 }} />
+        <YAxis type="category" dataKey="name" {...axisProps} width={96} tick={{ fill: '#b0b0b0', fontSize: 11.5 }} />
         <Tooltip cursor={{ fill: 'rgba(255,255,255,0.04)' }} content={<DarkTooltip fmt={(_, v, p) => `${brl(v)} · ${p.count} corridas`} />} />
         <Bar dataKey="revenue" name="Receita" radius={[0, 4, 4, 0]} maxBarSize={26}>
           {data.map((_, i) => (

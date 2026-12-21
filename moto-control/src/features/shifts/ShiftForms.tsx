@@ -50,7 +50,7 @@ export function StartShiftForm({
                   type="button"
                   key={o.value}
                   onClick={() => field.onChange(o.value)}
-                  className={`h-12 rounded-xl border text-[15px] font-semibold transition ${field.value === o.value ? 'border-ink bg-ink text-bg' : 'border-line bg-surface-2 text-ink-2'}`}
+                  className={`h-12 rounded-xl border text-[15px] font-semibold transition ${field.value === o.value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface-2 text-ink-2'}`}
                 >
                   {o.label}
                 </button>

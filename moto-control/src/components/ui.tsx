@@ -20,7 +20,7 @@ export function cx(...parts: (string | false | null | undefined)[]) {
 
 /* ------------------------------ Layout ------------------------------ */
 
-export function Page({ title, subtitle, action, children }: { title: string; subtitle?: ReactNode; action?: ReactNode; children: ReactNode }) {
+export function Page({ title, subtitle, action, children }: { title: ReactNode; subtitle?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
     <div className="mx-auto w-full max-w-xl px-4 pb-32 safe-top animate-fade">
       <header className="flex items-end justify-between gap-3 pt-5 pb-4">
@@ -64,8 +64,8 @@ export function SectionTitle({ children, action }: { children: ReactNode; action
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'income';
 const variants: Record<Variant, string> = {
-  primary: 'bg-ink text-bg hover:bg-white',
-  income: 'bg-income text-[#03160a] hover:brightness-110',
+  primary: 'bg-brand text-on-brand hover:bg-brand-2',
+  income: 'bg-brand text-on-brand hover:bg-brand-2',
   secondary: 'bg-surface-2 text-ink border border-line hover:bg-surface-3',
   ghost: 'text-ink-2 hover:bg-surface-2',
   danger: 'bg-expense text-white hover:brightness-110',
@@ -123,7 +123,7 @@ export function Field({ label, error, hint, children, className, group }: { labe
 }
 
 const inputCls =
-  'w-full rounded-xl border border-line bg-surface-2 px-3.5 h-12 text-ink placeholder:text-ink-3 outline-none transition focus:border-ink-2 focus:bg-surface-3';
+  'w-full rounded-xl border border-line bg-surface-2 px-3.5 h-12 text-ink placeholder:text-ink-3 outline-none transition focus:border-brand focus:bg-surface-3';
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement> & { prefix?: string; suffix?: string }>(
   function Input({ className, prefix, suffix, ...rest }, ref) {
@@ -173,7 +173,7 @@ export function Segmented<T extends string>({
           className={cx(
             'flex-1 rounded-lg px-2 font-semibold transition',
             size === 'lg' ? 'h-12 text-[15px]' : 'h-9 text-sm',
-            value === o.value ? 'bg-ink text-bg shadow' : 'text-ink-2 hover:text-ink',
+            value === o.value ? 'bg-brand text-on-brand shadow' : 'text-ink-2 hover:text-ink',
           )}
         >
           {o.label}
@@ -193,7 +193,7 @@ export function Chips<T extends string>({ value, onChange, options }: { value: T
           onClick={() => onChange(o.value)}
           className={cx(
             'h-9 shrink-0 rounded-full border px-3.5 text-sm font-medium transition',
-            value === o.value ? 'border-ink bg-ink text-bg' : 'border-line bg-surface text-ink-2',
+            value === o.value ? 'border-brand bg-brand text-on-brand' : 'border-line bg-surface text-ink-2',
           )}
         >
           {o.label}
@@ -395,7 +395,7 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
               <span className="flex-1 text-sm">{t.text}</span>
               {t.action && (
                 <button
-                  className="text-sm font-semibold text-warn"
+                  className="text-sm font-semibold text-brand"
                   onClick={() => {
                     t.action!.onClick();
                     setToasts((x) => x.filter((y) => y.id !== t.id));

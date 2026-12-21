@@ -263,7 +263,7 @@ export function SettingsPage() {
                   type="button"
                   key={w}
                   onClick={() => setWeekdays((cur) => (cur.includes(i) ? cur.filter((x) => x !== i) : [...cur, i].sort()))}
-                  className={cx('h-10 rounded-lg text-xs font-semibold transition', weekdays.includes(i) ? 'bg-ink text-bg' : 'bg-surface-2 text-ink-3')}
+                  className={cx('h-10 rounded-lg text-xs font-semibold transition', weekdays.includes(i) ? 'bg-brand text-on-brand' : 'bg-surface-2 text-ink-3')}
                 >
                   {w}
                 </button>

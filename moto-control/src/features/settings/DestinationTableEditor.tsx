@@ -66,7 +66,7 @@ export function DestinationTableEditor({ settings }: { settings: Settings }) {
       </p>
       <label className="flex items-center justify-between gap-3 rounded-xl border border-line bg-surface-2 px-3.5 py-3">
         <span className="text-sm">Dobrar a tabela após a meia-noite</span>
-        <input type="checkbox" className="h-5 w-5 accent-[#22c55e]" checked={double} onChange={(e) => { setDouble(e.target.checked); setDirty(true); }} />
+        <input type="checkbox" className="h-5 w-5 accent-[#ff6502]" checked={double} onChange={(e) => { setDouble(e.target.checked); setDirty(true); }} />
       </label>
       <label className="flex items-center justify-between gap-3">
         <span className="text-sm">Acréscimo Guarita PA4</span>

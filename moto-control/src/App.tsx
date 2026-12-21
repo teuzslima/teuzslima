@@ -48,7 +48,7 @@ function Shell() {
         <button
           onClick={() => a.openRide()}
           aria-label="Nova corrida"
-          className="fixed right-4 z-40 grid h-15 w-15 place-items-center rounded-2xl bg-income text-[#03160a] shadow-xl shadow-income/20 transition active:scale-90"
+          className="fixed right-4 z-40 grid h-15 w-15 place-items-center rounded-2xl bg-brand text-on-brand shadow-xl shadow-brand/30 transition active:scale-90"
           style={{ bottom: 'calc(env(safe-area-inset-bottom) + 84px)', width: 60, height: 60 }}
         >
           <Plus size={28} strokeWidth={2.6} />
