@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Air Fryer de Domingo: domingo você prepara, segunda a sexta você só esquenta</title>
+<meta name="description" content="4 semanas de marmitas na air fryer para quem trabalha fora: 1 compra, 1 preparo no domingo e 5 almoços diferentes resolvidos.">
+<meta name="theme-color" content="#FBF3E4">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:site_name" content="Air Fryer de Domingo">
+<meta property="og:title" content="Domingo você prepara. Segunda a sexta você só esquenta.">
+<meta property="og:description" content="4 semanas de marmitas na air fryer para quem trabalha fora: 1 compra, 1 preparo no domingo e 5 almoços diferentes resolvidos.">
+<!-- Imagem de compartilhamento: depois de publicar, coloque uma foto 1200x630 na pasta,
+     troque o endereço abaixo e tire a linha do comentário.
+<meta property="og:image" content="https://SEU-DOMINIO/compartilhar.jpg">
+-->
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23AD3E0A'/%3E%3Cpath d='M6 13h20l-2 12H8z' fill='%23FBF3E4'/%3E%3Crect x='4' y='8' width='24' height='5' rx='2' fill='%23F3C98B'/%3E%3C/svg%3E">
+
+<script>
+/* =====================================================================
+   CONFIGURAÇÃO: edite só o que está entre aspas
+   ---------------------------------------------------------------------
+   checkoutEssencial / checkoutCompleto: link completo, com https://
+     Enquanto estiver com o texto padrão, o botão rola até os planos.
+   metaPixelId: só os números do pixel. Sem ele, nada da Meta é carregado.
+   videoUrl: link do YouTube, do Vimeo ou de um arquivo .mp4.
+     Vazio mostra a ilustração dos 5 potes como espaço reservado.
+   whatsappSuporte: DDI + DDD + número, só dígitos (ex.: 5579999999999).
+     Vazio esconde o link de WhatsApp do rodapé.
+   ===================================================================== */
+const CONFIG = {
+  checkoutEssencial: "COLE_AQUI_O_LINK_DO_CHECKOUT_ESSENCIAL",
+  checkoutCompleto: "COLE_AQUI_O_LINK_DO_CHECKOUT_COMPLETO",
+  metaPixelId: "COLE_AQUI_O_ID_DO_PIXEL",
+  videoUrl: "", // URL do vídeo dos 5 potes; vazio mostra espaço reservado
+  whatsappSuporte: "" // número com DDI e DDD, só dígitos
+};
+
+/* Pixel da Meta: só carrega se metaPixelId tiver sido preenchido com números. */
+(function () {
+  const id = CONFIG.metaPixelId.trim();
+  if (!/^\d+$/.test(id)) return;
+  !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+  n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;
+  n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;
+  t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,
+  document,'script','https://connect.facebook.net/en_US/fbevents.js');
+  fbq('init', id);
+  fbq('track', 'PageView');
+})();
+</script>
+
+<style>
+:root{
+  --creme:#FBF3E4; --papel:#FFFCF6; --massa:#F2E3C8; --linha:#DCC7A3;
+  --tinta:#2A1C11; --tinta-2:#5B4636;
+  --brasa:#AD3E0A; --brasa-escura:#8A2F05;
+  --oliva:#3C4520; --oliva-clara:#E6E8CF;
+  --raio:14px;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--creme);color:var(--tinta);position:relative;
+  font:400 1.0625rem/1.6 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  overflow-wrap:break-word}
+h1,h2,h3,p,ul,ol{margin:0}
+ul,ol{padding:0;list-style:none}
+h1,h2,h3{line-height:1.15;text-wrap:balance}
+h1{font-size:clamp(2.1rem,8.6vw,3.6rem);font-weight:850;letter-spacing:-.03em;line-height:1.04}
+h2{font-size:clamp(1.65rem,6vw,2.5rem);font-weight:820;letter-spacing:-.022em}
+h3{font-size:1.25rem;font-weight:750;letter-spacing:-.01em}
+p{text-wrap:pretty}
+a{color:inherit}
+[hidden]{display:none!important}
+svg{display:block}
+:focus-visible{outline:3px solid var(--tinta);outline-offset:3px;border-radius:6px}
+.escura :focus-visible{outline-color:#fff}
+
+.area{width:100%;max-width:1080px;margin-inline:auto;padding-inline:max(20px,env(safe-area-inset-left))}
+.leitura{max-width:42rem}
+.secao{padding-block:clamp(56px,10vw,96px)}
+.pilha>*+*{margin-top:1.1rem}
+.escura{background:var(--oliva);color:#FBF6E6}
+.massa{background:var(--massa)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Marcadores entre colchetes que ainda precisam ser preenchidos */
+.preencher{background:#FFE9A8;color:var(--tinta);border-radius:4px;padding:.05em .3em;
+  box-decoration-break:clone;-webkit-box-decoration-break:clone}
+
+/* Botões */
+.botao{display:flex;align-items:center;justify-content:center;min-height:58px;width:100%;
+  padding:.85rem 1.4rem;border-radius:var(--raio);background:var(--brasa);color:#fff;
+  font-size:1.125rem;font-weight:750;line-height:1.25;text-align:center;text-wrap:balance;text-decoration:none;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .15s}
+.botao:hover,.botao:active{background:var(--brasa-escura)}
+.botao.contorno{background:transparent;color:var(--brasa-escura);box-shadow:inset 0 0 0 2px var(--brasa)}
+.botao.contorno:hover,.botao.contorno:active{background:var(--brasa);color:#fff}
+@media (min-width:600px){.botao.solto{width:auto;display:inline-flex;padding-inline:2.2rem}}
+
+/* Listas com ícone */
+.itens{display:grid;gap:.85rem}
+.itens li{position:relative;padding-left:2.1rem}
+.itens svg{position:absolute;left:0;top:.2em;width:1.35rem;height:1.35rem;color:var(--brasa)}
+
+/* Topo */
+.primeira-tela{position:absolute;top:0;left:0;width:1px;height:100vh;height:100svh;pointer-events:none}
+.topo{padding-block:22px clamp(48px,8vw,80px)}
+.marca{font-weight:800;font-size:.95rem;letter-spacing:.06em;color:var(--brasa-escura);margin-bottom:clamp(18px,5vw,44px)}
+.topo-grade{display:grid;gap:22px}
+.topo-texto p{margin-top:1rem;font-size:1.0938rem;color:var(--tinta-2)}
+.video{border-radius:18px;overflow:hidden;background:var(--massa)}
+.video figcaption{padding:.7rem 1rem .85rem;text-align:center;font-size:.9375rem;line-height:1.4}
+.video svg{width:100%;height:auto}
+.video iframe,.video video{display:block;width:100%;border:0}
+.video iframe{aspect-ratio:16/9}
+.video iframe.vertical{aspect-ratio:9/16;max-height:75vh}
+.video video{max-height:75vh;background:#1b120a}
+.confianca{margin-top:.8rem;text-align:center;font-size:.9375rem;color:var(--tinta-2)}
+@media (min-width:860px){
+  .topo-grade{grid-template-columns:1.02fr 1fr;grid-template-rows:auto 1fr;column-gap:56px;align-items:start}
+  .video{grid-column:2;grid-row:1/3;align-self:center}
+  .topo-acao{grid-column:1}
+  .confianca{text-align:left}
+}
+
+/* A dor */
+.dor{display:grid;gap:28px}
+.virada{border-top:2px solid var(--linha);padding-top:1.6rem}
+.forte{font-weight:750;font-size:1.1875rem}
+@media (min-width:860px){.dor{grid-template-columns:1fr 1.1fr;gap:64px}}
+
+/* O mecanismo */
+.passos{display:grid;gap:34px;margin-top:40px}
+.passos li{border-top:2px solid #7E8A50;padding-top:18px}
+.passos h3{font-size:1.4rem;margin-bottom:.6rem}
+@media (min-width:860px){.passos{grid-template-columns:repeat(3,1fr);gap:36px}}
+
+/* Prévia da semana */
+.semana{margin-block:26px;display:grid;gap:12px}
+.semana li{display:grid;grid-template-columns:84px minmax(0,1fr);gap:16px;align-items:center;
+  background:var(--papel);border-radius:var(--raio);padding:10px;line-height:1.75}
+.foto{width:84px;height:84px;border-radius:9px;object-fit:cover;background:var(--oliva-clara);color:var(--oliva);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:.8125rem;line-height:1}
+.foto svg{width:26px;height:26px}
+.semana strong{display:block;font-size:1.125rem;line-height:1.3}
+.nota{font-size:.9688rem;color:var(--tinta-2)}
+@media (min-width:860px){
+  .semana{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .semana li{grid-template-columns:1fr;align-content:start;gap:12px;padding:12px 12px 16px}
+  .foto{width:100%;height:auto;aspect-ratio:1}
+}
+
+/* O que você recebe */
+.recebe{margin-block:28px;}
+.fecho{margin-block:0 28px;font-weight:650}
+@media (min-width:860px){.recebe{grid-template-columns:1fr 1fr;gap:1.1rem 3.5rem}}
+
+/* Para quem é */
+.publico{display:grid;gap:18px;margin-top:30px}
+.publico>div{border-radius:18px;padding:24px 20px}
+.publico h3{margin-bottom:1rem}
+.sim{background:var(--oliva-clara)}
+.sim svg{color:var(--oliva)}
+.nao{border:2px solid var(--linha)}
+.nao svg{color:var(--tinta-2)}
+@media (min-width:860px){.publico{grid-template-columns:1fr 1fr;gap:24px}.publico>div{padding:32px}}
+
+/* Bônus */
+.bonus{display:grid;margin-top:26px}
+.bonus li{padding-block:20px;border-top:2px solid #D3BB90}
+.bonus h3{margin-bottom:.4rem}
+.aviso{margin-top:10px;background:var(--papel);border-radius:var(--raio);padding:18px 20px;font-weight:600}
+@media (min-width:700px){.bonus{grid-template-columns:1fr 1fr;column-gap:48px}}
+
+/* Planos */
+.planos{display:grid;gap:22px;margin-top:32px}
+.plano{display:flex;flex-direction:column;border-radius:20px;padding:26px 20px;background:var(--papel);border:2px solid var(--linha)}
+.plano h3{font-size:1.3rem}
+.preco{display:block;margin-top:.35rem;font-size:2.75rem;font-weight:850;letter-spacing:-.035em;line-height:1.1;white-space:nowrap}
+.plano>p{margin-top:.6rem;color:var(--tinta-2)}
+.plano .itens{margin-block:22px 26px}
+.plano .botao{margin-top:auto}
+.destaque{border:4px solid var(--brasa);background:#fff;box-shadow:0 18px 40px -22px rgba(110,45,5,.55)}
+.destaque .preco{color:var(--brasa)}
+.pagamento{margin-top:24px;text-align:center}
+@media (min-width:760px){
+  .planos{grid-template-columns:1fr 1.12fr;gap:26px;align-items:center;max-width:900px;margin-inline:auto}
+  .plano{padding:34px 32px}
+  .destaque{padding-block:44px}
+  .planos-titulo{text-align:center}
+}
+
+/* Garantia */
+.garantia{display:grid;gap:22px}
+.garantia>svg{width:76px;height:76px;color:#DDE3B4}
+@media (min-width:760px){.garantia{grid-template-columns:130px 1fr;gap:44px}.garantia>svg{width:130px;height:130px}}
+
+/* Perguntas frequentes */
+.faq{max-width:46rem;margin-inline:auto}
+.faq-lista{margin-top:22px;border-bottom:2px solid var(--linha)}
+.faq h3{border-top:2px solid var(--linha);font-size:1.125rem}
+.faq button{display:flex;justify-content:space-between;align-items:center;gap:16px;width:100%;min-height:60px;
+  padding:14px 2px;border:0;background:none;color:inherit;font:inherit;line-height:1.35;text-align:left;cursor:pointer;touch-action:manipulation}
+.faq button svg{flex:none;width:22px;height:22px;color:var(--brasa);transition:transform .2s}
+.faq button[aria-expanded=true] svg{transform:rotate(45deg)}
+.resposta{padding:0 2px 22px}
+
+/* Fechamento e rodapé */
+.fechamento{text-align:center}
+.fechamento .leitura{margin-inline:auto}
+.rodape{border-top:2px solid var(--linha);padding-block:32px;font-size:.9375rem;color:var(--tinta-2)}
+.rodape strong{color:var(--tinta)}
+.rodape p+p{margin-top:.35rem}
+.rodape a{display:inline-flex;align-items:center;min-height:48px;font-weight:650}
+
+/* Botão fixo: só no celular */
+.fixo{display:none}
+@media (max-width:759px){
+  html{scroll-padding-bottom:100px}
+  body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  .fixo{display:block;position:fixed;inset:auto 0 0;z-index:10;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+    background:var(--papel);border-top:1px solid var(--linha);visibility:hidden;transform:translateY(100%);
+    transition:transform .2s,visibility .2s}
+  .fixo.visivel{visibility:visible;transform:none}
+  .fixo .botao{min-height:54px;font-size:1.0625rem;padding-inline:.75rem}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+<noscript><style>.resposta[hidden]{display:block!important}</style></noscript>
+</head>
+<body>
+<!-- Marca a altura da primeira tela, para o botão fixo saber quando aparecer -->
+<div class="primeira-tela" id="primeira-tela" aria-hidden="true"></div>
+
+<!-- Ícones reutilizados na página -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M4 12.5l5.2 5.2L20 6.8" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+</svg>
+
+<!-- BOTÕES DE COMPRA: data-plano define o destino de cada botão.
+     "completo"  = checkout do Completo
+     "essencial" = checkout do Essencial
+     Os botões gerais ("Quero resolver meu almoço da semana") usam o Completo.
+     Para um botão geral apenas rolar até os planos, apague o data-plano dele. -->
+
+<header class="topo">
+  <div class="area">
+    <p class="marca">AIR FRYER DE DOMINGO</p>
+    <div class="topo-grade">
+      <div class="topo-texto">
+        <h1>Domingo você prepara. Segunda a sexta você só esquenta.</h1>
+        <p>4 semanas de marmitas na air fryer para quem trabalha fora: 1 compra, 1 preparo no domingo e 5 almoços diferentes resolvidos, com lista de compras, ordem exata das levas e custo estimado por marmita.</p>
+      </div>
+
+      <!-- VÍDEO: preencha videoUrl no CONFIG e este espaço reservado é trocado sozinho -->
+      <figure class="video" id="video" style="margin:0">
+        <svg viewBox="0 0 560 236" aria-hidden="true" font-family="system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif" font-size="23" font-weight="800" text-anchor="middle">
+          <rect y="196" width="560" height="40" fill="#DCC29A"/>
+          <defs>
+            <g id="pote">
+              <path d="M4 66h92l-7 126a10 10 0 0 1-10 9H21a10 10 0 0 1-10-9z" fill="#FFFCF6"/>
+              <path d="M8 108h84l-5 82a7 7 0 0 1-7 6H20a7 7 0 0 1-7-6z" fill="currentColor"/>
+              <rect y="48" width="100" height="20" rx="6" fill="#3C4520"/>
+              <rect x="15" y="124" width="70" height="40" rx="3" fill="#FFFCF6"/>
+            </g>
+          </defs>
+          <g fill="#2A1C11">
+            <g transform="translate(14)"><use href="#pote" color="#C9571C"/><text x="50" y="152">SEG</text></g>
+            <g transform="translate(122)"><use href="#pote" color="#77833B"/><text x="50" y="152">TER</text></g>
+            <g transform="translate(230)"><use href="#pote" color="#DDA032"/><text x="50" y="152">QUA</text></g>
+            <g transform="translate(338)"><use href="#pote" color="#96401F"/><text x="50" y="152">QUI</text></g>
+            <g transform="translate(446)"><use href="#pote" color="#A3A75A"/><text x="50" y="152">SEX</text></g>
+          </g>
+        </svg>
+        <figcaption><span class="preencher">[Vídeo curto: os 5 potes etiquetados de segunda a sexta]</span></figcaption>
+      </figure>
+
+      <div class="topo-acao">
+        <a class="botao solto" href="#planos" data-plano="completo">Quero resolver meu almoço da semana</a>
+        <p class="confianca">Acesso imediato · PDF + planilha · Garantia de 15 dias</p>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- A DOR -->
+  <section class="secao massa" aria-labelledby="t-dor">
+    <div class="area dor">
+      <h2 id="t-dor">Sua air fryer só faz frango e batata. E seu almoço só tem duas opções: delivery ou a mesma marmita sem graça.</h2>
+      <div class="pilha leitura">
+        <p>Você comprou a air fryer para facilitar a vida. Mas, na prática, ela virou enfeite de bancada — e todo dia útil você cai na mesma escolha:</p>
+        <ul class="itens">
+          <li><svg aria-hidden="true"><use href="#i-x"/></svg>Pedir delivery e ver o dinheiro do mês ir embora um almoço de cada vez.</li>
+          <li><svg aria-hidden="true"><use href="#i-x"/></svg>Levar marmita repetida, que na quarta-feira você já não aguenta nem olhar.</li>
+          <li><svg aria-hidden="true"><use href="#i-x"/></svg>Chegar em casa cansado e ainda ter que decidir o que cozinhar.</li>
+        </ul>
+        <p>O problema não é falta de receita. Receita solta você acha de graça em qualquer lugar.</p>
+        <p>O problema é que ninguém organizou a sua semana: o que comprar, em que ordem preparar, como variar sem cozinhar cinco vezes e como guardar para a comida continuar boa na sexta.</p>
+        <p class="forte">É isso que o Air Fryer de Domingo faz.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- O MECANISMO -->
+  <section class="secao escura" aria-labelledby="t-mecanismo">
+    <div class="area">
+      <h2 id="t-mecanismo" class="leitura">Não é uma coleção de receitas. É um sistema de domingo.</h2>
+      <ol class="passos">
+        <li>
+          <h3>1. Uma compra só</h3>
+          <p>Cada semana tem uma lista de compras consolidada, separada por seção do mercado, com as quantidades certas para 5 marmitas. Você compra uma vez e não volta ao mercado no meio da semana.</p>
+        </li>
+        <li>
+          <h3>2. Um preparo em sequência</h3>
+          <p>No domingo, você segue o roteiro das levas na ordem certa: o que entra primeiro no cesto, o que aproveita a temperatura, o que não mistura sabor. Sem cozinhar cinco pratos separados e sem perder o domingo inteiro na cozinha.</p>
+        </li>
+        <li>
+          <h3>3. Cinco almoços diferentes</h3>
+          <p>A mesma base muda de molho, tempero e acompanhamento. Segunda não tem gosto de quarta. Você abre o pote no trabalho e a comida ainda parece comida de verdade.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ==================================================================
+       PRÉVIA DA SEMANA: EDITE AQUI depois do teste da semana 1
+       1. Apague o parágrafo "[Preencher com a semana 1...]".
+       2. Em cada dia, troque [prato] e [custo estimado] pelo dado real e
+          tire o <span class="preencher"> em volta (é o fundo amarelo).
+       3. Para a foto, troque o <div class="foto">...</div> por:
+          <img class="foto" src="segunda.jpg" alt="Descrição do prato" width="400" height="400" loading="lazy">
+       4. Troque [data/referência] no texto logo abaixo da lista.
+       ================================================================== -->
+  <section class="secao massa" aria-labelledby="t-previa">
+    <div class="area">
+      <h2 id="t-previa">Veja como fica uma semana resolvida</h2>
+      <p style="margin-top:1rem"><span class="preencher">[Preencher com a semana 1 testada, dia a dia, com foto de cada pote e custo estimado por marmita]</span></p>
+      <ul class="semana">
+        <li>
+          <div class="foto"><svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
+          <p><strong>Segunda:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+        </li>
+        <li>
+          <div class="foto"><svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
+          <p><strong>Terça:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+        </li>
+        <li>
+          <div class="foto"><svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
+          <p><strong>Quarta:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+        </li>
+        <li>
+          <div class="foto"><svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
+          <p><strong>Quinta:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+        </li>
+        <li>
+          <div class="foto"><svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
+          <p><strong>Sexta:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+        </li>
+      </ul>
+      <p class="nota leitura">Os custos são estimativas calculadas com preços de mercado de <span class="preencher">[data/referência]</span>. Eles variam por cidade e por época — a planilha do plano Completo deixa você recalcular com os preços do seu mercado.</p>
+    </div>
+  </section>
+  <!-- FIM DA PRÉVIA DA SEMANA -->
+
+  <!-- O QUE VOCÊ RECEBE -->
+  <section class="secao" aria-labelledby="t-recebe">
+    <div class="area">
+      <h2 id="t-recebe">Dentro do Air Fryer de Domingo</h2>
+      <ul class="itens recebe">
+        <li><svg aria-hidden="true"><use href="#i-ok"/></svg>4 semanas completas de cardápio de almoço, de segunda a sexta, sem repetir o prato na mesma semana.</li>
+        <li><svg aria-hidden="true"><use href="#i-ok"/></svg>40 preparos-base: 12 proteínas, 12 acompanhamentos, 8 molhos e temperos e 8 montagens de reaproveitamento.</li>
+        <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Cada preparo com foto, ingredientes, rendimento em potes, tempo e temperatura testados em air fryer de cesto.</li>
+        <li><svg aria-hidden="true"><use href="#i-ok"/></svg>4 listas de compras semanais, consolidadas e separadas por seção do mercado.</li>
+        <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Roteiro do preparo de domingo, com a ordem das levas e o tempo total estimado de cada semana.</li>
+        <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Guia de armazenamento, congelamento e reaquecimento, para a marmita de sexta continuar com textura de comida feita na hora.</li>
+        <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Etiquetas imprimíveis com o dia e o prato, para você não abrir o pote errado na correria.</li>
+      </ul>
+      <p class="fecho">Tudo em PDF para ler no celular ou imprimir, com acesso imediato após a compra.</p>
+      <a class="botao solto" href="#planos" data-plano="completo">Quero resolver meu almoço da semana</a>
+    </div>
+  </section>
+
+  <!-- PARA QUEM É -->
+  <section class="secao" style="padding-top:0" aria-labelledby="t-publico">
+    <div class="area">
+      <h2 id="t-publico">Para quem é — e para quem não é</h2>
+      <div class="publico">
+        <div class="sim">
+          <h3>É para você se:</h3>
+          <ul class="itens">
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Trabalha fora ou em regime híbrido e almoça marmita de segunda a sexta.</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Mora sozinho ou em casal e tem uma air fryer de cesto em casa.</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Já tentou marmita e desistiu por repetição, textura ruim ou falta de planejamento.</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Quer parar de decidir almoço todo dia e de depender de delivery.</li>
+          </ul>
+        </div>
+        <div class="nao">
+          <h3>Não é para você se:</h3>
+          <ul class="itens">
+            <li><svg aria-hidden="true"><use href="#i-x"/></svg>Procura dieta, plano de emagrecimento ou orientação nutricional. Isto é organização de rotina, não acompanhamento de saúde.</li>
+            <li><svg aria-hidden="true"><use href="#i-x"/></svg>Quer vídeo-aula. O material é PDF + planilha, feito para consultar na cozinha.</li>
+            <li><svg aria-hidden="true"><use href="#i-x"/></svg>Não tem air fryer ou não pretende preparar nada no domingo.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BÔNUS (apenas do plano Completo) -->
+  <section class="secao massa" aria-labelledby="t-bonus">
+    <div class="area">
+      <h2 id="t-bonus">No plano Completo, você também leva:</h2>
+      <ul class="bonus">
+        <li>
+          <h3>Jantares de 15 minutos</h3>
+          <p>20 receitas rápidas para os dias em que você chega em casa e a marmita do almoço não resolve o jantar.</p>
+        </li>
+        <li>
+          <h3>Tabela mestre de tempos e temperaturas</h3>
+          <p>Para imprimir e deixar do lado da air fryer. Consultou, acertou, sem chute.</p>
+        </li>
+        <li>
+          <h3>Trocas inteligentes</h3>
+          <p>Substituições de proteína e acompanhamento para adaptar a semana ao que está em promoção no mercado, sem quebrar o cardápio.</p>
+        </li>
+        <li>
+          <h3>Planilha de custo por marmita</h3>
+          <p>Coloque os preços do seu mercado e veja quanto sai cada almoço — e quanto você deixa de gastar em delivery.</p>
+        </li>
+      </ul>
+      <p class="aviso">Os bônus fazem parte apenas do plano Completo. No Essencial, você recebe o sistema completo de marmitas, sem os bônus.</p>
+    </div>
+  </section>
+
+  <!-- PLANOS -->
+  <section class="secao" id="planos" aria-labelledby="t-planos">
+    <div class="area">
+      <h2 id="t-planos" class="planos-titulo">Escolha como quer começar</h2>
+      <div class="planos">
+        <article class="plano">
+          <h3>Plano Essencial <span class="oculto">— </span><span class="preco">R$ 19,90</span></h3>
+          <p>Pagamento único, sem mensalidade.</p>
+          <ul class="itens">
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>4 semanas de marmitas na air fryer</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>40 preparos-base com tempo e temperatura</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>4 listas de compras semanais</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Roteiro do preparo de domingo</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Guia de armazenamento e reaquecimento</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Etiquetas imprimíveis</li>
+          </ul>
+          <a class="botao contorno" href="#planos" data-plano="essencial">Quero o Essencial</a>
+        </article>
+        <article class="plano destaque">
+          <h3>Plano Completo <span class="oculto">— </span><span class="preco">R$ 29,90</span></h3>
+          <p>Pagamento único, sem mensalidade. O mais escolhido por quem quer a rotina inteira resolvida.</p>
+          <ul class="itens">
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg><strong>Tudo do plano Essencial</strong></li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Jantares de 15 minutos (20 receitas)</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Tabela mestre de tempos e temperaturas</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Trocas inteligentes</li>
+            <li><svg aria-hidden="true"><use href="#i-ok"/></svg>Planilha de custo por marmita</li>
+          </ul>
+          <a class="botao" href="#planos" data-plano="completo">Quero o Completo</a>
+        </article>
+      </div>
+      <p class="pagamento">Acesso imediato por e-mail e WhatsApp após a confirmação do pagamento. Pix, cartão ou boleto.</p>
+    </div>
+  </section>
+
+  <!-- GARANTIA -->
+  <section class="secao escura" aria-labelledby="t-garantia">
+    <div class="area garantia">
+      <svg viewBox="0 0 80 80" aria-hidden="true"><path d="M40 5l28 10v22c0 18-11 31-28 38C23 68 12 55 12 37V15z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M27 40l9.5 9.5L54 31" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div class="pilha leitura">
+        <h2 id="t-garantia">Você tem 15 dias para testar na sua cozinha</h2>
+        <p>Compre, baixe o material, faça a primeira compra e prepare a primeira semana. Se não fizer sentido para a sua rotina, peça o reembolso em até 15 dias e devolvemos o seu dinheiro. Sem perguntas e sem burocracia.</p>
+        <p class="forte">O risco é nosso. O domingo continua seu.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERGUNTAS FREQUENTES -->
+  <section class="secao" aria-labelledby="t-faq">
+    <div class="area">
+      <div class="faq">
+        <h2 id="t-faq">Perguntas frequentes</h2>
+        <div class="faq-lista">
+          <h3><button type="button" aria-expanded="false" aria-controls="r1" id="p1">Serve para a minha air fryer?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
+          <div class="resposta" id="r1" role="region" aria-labelledby="p1" hidden><p>As receitas foram pensadas para air fryer de cesto, o modelo mais comum. Como potência e tamanho variam entre aparelhos, cada preparo indica tempo e temperatura de referência e o ponto visual para você ajustar na sua.</p></div>
+
+          <h3><button type="button" aria-expanded="false" aria-controls="r2" id="p2">Para quantas pessoas rende?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
+          <div class="resposta" id="r2" role="region" aria-labelledby="p2" hidden><p>O sistema foi montado para 1 pessoa, com 5 marmitas por semana. Para casal, basta dobrar as quantidades da lista de compras — o roteiro de preparo continua o mesmo, com levas maiores.</p></div>
+
+          <h3><button type="button" aria-expanded="false" aria-controls="r3" id="p3">Preciso congelar as marmitas?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
+          <div class="resposta" id="r3" role="region" aria-labelledby="p3" hidden><p>O guia de armazenamento indica o que fica na geladeira e o que vai melhor para o freezer, com os prazos de cada preparo e o jeito certo de reaquecer para manter a textura.</p></div>
+
+          <h3><button type="button" aria-expanded="false" aria-controls="r4" id="p4">Quanto tempo leva o preparo de domingo?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
+          <!-- EDITE AQUI: troque o trecho entre colchetes pelo tempo real medido no teste da semana 1 -->
+          <div class="resposta" id="r4" role="region" aria-labelledby="p4" hidden><p>Cada semana traz o tempo total estimado do roteiro, somando as levas na ordem indicada. <span class="preencher">[Preencher com o tempo real medido no teste da semana 1.]</span></p></div>
+
+          <h3><button type="button" aria-expanded="false" aria-controls="r5" id="p5">É um curso? Tem vídeo-aula?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
+          <div class="resposta" id="r5" role="region" aria-labelledby="p5" hidden><p>Não. É um material digital em PDF + planilha, para consultar no celular ou imprimir e deixar na cozinha. Acesso imediato após a compra.</p></div>
+
+          <h3><button type="button" aria-expanded="false" aria-controls="r6" id="p6">Como recebo o material?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
+          <div class="resposta" id="r6" role="region" aria-labelledby="p6" hidden><p>Assim que o pagamento é confirmado, você recebe o acesso por e-mail e WhatsApp. No Pix e no cartão, a liberação é imediata.</p></div>
+
+          <h3><button type="button" aria-expanded="false" aria-controls="r7" id="p7">E se eu não gostar?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
+          <div class="resposta" id="r7" role="region" aria-labelledby="p7" hidden><p>Você tem 15 dias de garantia. Se não fizer sentido para a sua rotina, peça o reembolso e devolvemos o valor integral.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FECHAMENTO -->
+  <section class="secao massa fechamento" aria-labelledby="t-fechamento">
+    <div class="area">
+      <div class="pilha leitura">
+        <h2 id="t-fechamento">Domingo que vem, você pode estar com a semana resolvida.</h2>
+        <p>Ou pode estar, de novo, olhando para o aplicativo de delivery na hora do almoço de segunda.</p>
+        <p class="forte">Uma compra. Um preparo. Cinco almoços.</p>
+        <a class="botao solto" href="#planos" data-plano="completo">Quero resolver meu almoço da semana</a>
+        <p class="nota">Air Fryer de Domingo · Pagamento único · Acesso imediato · Garantia de 15 dias</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- RODAPÉ: EDITE AQUI o e-mail de suporte e o CNPJ/CPF do produtor -->
+<footer class="rodape">
+  <div class="area">
+    <p><strong>Air Fryer de Domingo</strong></p>
+    <p>Produto digital: nenhum item físico será enviado.</p>
+    <p>Garantia de 15 dias.</p>
+    <p>Suporte: <span class="preencher">[e-mail de suporte]</span></p>
+    <p>Produtor: <span class="preencher">[CNPJ/CPF do produtor]</span></p>
+    <a id="whatsapp" hidden rel="noopener">WhatsApp do suporte</a>
+  </div>
+</footer>
+
+<div class="fixo" id="fixo">
+  <a class="botao" href="#planos" data-plano="completo">Quero resolver meu almoço da semana</a>
+</div>
+
+<script>
+(function () {
+  const PLANOS = {
+    essencial: { nome: "Plano Essencial", valor: 19.90, link: CONFIG.checkoutEssencial },
+    completo:  { nome: "Plano Completo",  valor: 29.90, link: CONFIG.checkoutCompleto }
+  };
+
+  function medir(evento, dados) {
+    if (window.fbq) fbq("track", evento, dados);
+  }
+
+  function lerUrl(texto) {
+    try {
+      const url = new URL(texto.trim());
+      return /^https?:$/.test(url.protocol) ? url : null;
+    } catch (e) { return null; } // texto padrão, vazio ou link incompleto
+  }
+
+  /* ---- Botões de compra: link do checkout + UTMs da página ---- */
+  const utms = [...new URLSearchParams(location.search)].filter(([nome]) => /^utm_/i.test(nome));
+
+  document.querySelectorAll("[data-plano]").forEach(function (botao) {
+    const plano = PLANOS[botao.dataset.plano];
+    if (!plano) return;
+    const url = lerUrl(plano.link);
+    if (url) {
+      utms.forEach(([nome, valor]) => url.searchParams.set(nome, valor));
+      botao.href = url.href;
+    } // sem link válido, continua em href="#planos" e só rola a página
+    botao.addEventListener("click", function () {
+      medir("InitiateCheckout", {
+        content_name: plano.nome,
+        content_ids: [botao.dataset.plano],
+        content_type: "product",
+        num_items: 1,
+        value: plano.valor,
+        currency: "BRL"
+      });
+    });
+  });
+
+  /* ---- ViewContent: uma vez, ao chegar nos planos ---- */
+  const planos = document.getElementById("planos");
+  new IntersectionObserver(function (itens, obs) {
+    if (!itens.some(i => i.isIntersecting)) return;
+    obs.disconnect();
+    medir("ViewContent", {
+      content_name: "Air Fryer de Domingo",
+      content_ids: ["essencial", "completo"],
+      content_type: "product"
+    });
+  }, { rootMargin: "0px 0px -25% 0px" }).observe(planos);
+
+  /* ---- Botão fixo: some na primeira tela e na seção de planos ---- */
+  const naTela = new Map();
+  const vigia = new IntersectionObserver(function (itens) {
+    itens.forEach(i => naTela.set(i.target.id, i.isIntersecting));
+    document.getElementById("fixo").classList.toggle("visivel", ![...naTela.values()].includes(true));
+  });
+  vigia.observe(document.getElementById("primeira-tela"));
+  vigia.observe(planos);
+
+  /* ---- Perguntas frequentes ---- */
+  document.querySelectorAll(".faq button").forEach(function (botao) {
+    botao.addEventListener("click", function () {
+      const abrir = botao.getAttribute("aria-expanded") !== "true";
+      botao.setAttribute("aria-expanded", abrir);
+      document.getElementById(botao.getAttribute("aria-controls")).hidden = !abrir;
+    });
+  });
+
+  /* ---- Vídeo: YouTube, Vimeo ou arquivo de vídeo ---- */
+  const video = lerUrl(CONFIG.videoUrl);
+  if (video) {
+    const yt = video.href.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|(shorts)\/))([\w-]{11})/);
+    const vimeo = video.href.match(/vimeo\.com\/(?:video\/)?(\d+)(?:\/(\w+))?/);
+    let el;
+    if (yt || vimeo) {
+      el = document.createElement("iframe");
+      el.src = yt ? "https://www.youtube-nocookie.com/embed/" + yt[2] + "?playsinline=1&rel=0"
+                  : "https://player.vimeo.com/video/" + vimeo[1] + (vimeo[2] ? "?h=" + vimeo[2] : "");
+      el.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+      el.allowFullscreen = true;
+      el.referrerPolicy = "strict-origin-when-cross-origin";
+      if (yt && yt[1]) el.className = "vertical";
+    } else {
+      el = document.createElement("video");
+      el.src = video.href;
+      el.controls = true;
+      el.playsInline = true;
+      el.preload = "metadata";
+    }
+    el.title = "Vídeo curto: os 5 potes etiquetados de segunda a sexta";
+    document.getElementById("video").replaceChildren(el);
+  }
+
+  /* ---- WhatsApp do suporte ---- */
+  const numero = CONFIG.whatsappSuporte.replace(/\D/g, "");
+  if (numero) {
+    const link = document.getElementById("whatsapp");
+    link.href = "https://wa.me/" + numero;
+    link.hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
