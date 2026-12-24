@@ -12,17 +12,23 @@ Abra `index.html` e edite o bloco `CONFIG`, no começo do arquivo:
 | `checkoutEssencial` | Link do checkout de R$ 19,90, com `https://` |
 | `checkoutCompleto` | Link do checkout de R$ 29,90, com `https://` |
 | `metaPixelId` | Só os números do pixel |
-| `videoUrl` | Link do YouTube, Vimeo ou `.mp4` com `https://` |
+| `videoUrl` | Link do YouTube ou Vimeo, ou nome de um `.mp4` nesta pasta |
+| `fotoPotes` | Nome da foto dos 5 potes nesta pasta (ex.: `potes.jpg`) |
 | `whatsappSuporte` | DDI + DDD + número, só dígitos (ex.: `5579999999999`) |
 
 Sem link de checkout válido, o botão rola até os planos. Sem pixel, nada da Meta é carregado.
+
+**Foto ou vídeo do topo:** coloque o arquivo nesta pasta, ao lado do `index.html`, e escreva o nome
+em `fotoPotes` ou `videoUrl`. Com um `.mp4` e uma foto, a foto vira a capa do vídeo. A foto é
+cortada em 16:10 no celular e em 4:5 no computador: deixe os potes no centro. Use JPG ou WebP com
+cerca de 1200 px de largura e até 200 KB.
 
 **Botões gerais** ("Quero resolver meu almoço da semana"): vão para o checkout do Completo.
 Para um deles apenas rolar até os planos, apague o `data-plano="completo"` do botão.
 
 ## Preencher antes de publicar
 
-Tudo que falta está entre colchetes, com fundo amarelo. Procure por `class="preencher"`:
+Tudo que falta está entre colchetes, com fundo destacado. Procure por `class="preencher"`:
 
 - prévia da semana: prato, custo, foto e data de referência dos preços
 - tempo de preparo, na pergunta "Quanto tempo leva o preparo de domingo?"
