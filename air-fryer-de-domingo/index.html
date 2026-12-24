@@ -133,7 +133,8 @@ svg{display:block}
 .midia iframe{aspect-ratio:16/9}
 .midia iframe.vertical{aspect-ratio:9/16;max-height:75vh}
 .midia video{max-height:75vh}
-.entrada{margin-bottom:.55rem;line-height:1.4;font-size:clamp(.9rem,4.55vw,1.125rem);font-weight:600;text-align:center}
+.entrada{margin-bottom:.15rem;line-height:1.4;font-size:clamp(.9rem,4.55vw,1.125rem);font-weight:600;text-align:center}
+.custo{margin-bottom:.6rem;text-align:center;font-size:.9063rem;line-height:1.4;color:var(--grafite-2);text-wrap:balance}
 .confianca{margin-top:.6rem;line-height:1.45;text-align:center;font-size:.9063rem;color:var(--grafite-2);text-wrap:balance}
 @media (min-width:860px){
   .topo{padding-block:64px 96px}
@@ -143,7 +144,8 @@ svg{display:block}
   .topo-acao{grid-row:3}
   .midia{grid-column:2;grid-row:1/5;align-self:center}
   .reserva,.midia img{aspect-ratio:4/5;max-height:600px;width:100%}
-  .entrada,.confianca{text-align:left}
+  .entrada,.custo,.confianca{text-align:left}
+  .custo{margin-bottom:1rem}
 }
 
 /* Cards */
@@ -177,7 +179,7 @@ svg{display:block}
 .semana{display:grid;gap:16px;margin-block:26px 22px}
 .semana li{display:grid;grid-template-columns:52% minmax(0,1fr);align-items:center;overflow:hidden;
   background:var(--branco);border-radius:var(--raio);box-shadow:var(--sombra)}
-.semana li>p{padding:12px 14px 12px 16px;font-size:.9063rem;line-height:1.7}
+.semana li>p{padding:12px 14px 12px 16px;font-size:.9375rem;line-height:1.4}
 .semana strong{display:block;font-size:1.125rem;font-weight:680;line-height:1.4}
 .foto{position:relative;aspect-ratio:1;background:linear-gradient(165deg,#E3EAD7,#C5D1B5);color:var(--oliva-escura);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font-size:.8125rem;line-height:1.2}
@@ -187,7 +189,7 @@ svg{display:block}
   font-size:.75rem;font-weight:750;letter-spacing:.03em;line-height:1.2}
 @media (min-width:860px){
   .semana{grid-template-columns:repeat(5,minmax(0,1fr));gap:16px;margin-block:36px 28px}
-  .semana li{grid-template-columns:1fr;align-items:start}
+  .semana li{grid-template-columns:1fr;align-items:start;align-content:start}
   .semana li>p{padding:14px 14px 20px}
   .foto{aspect-ratio:3/4}
 }
@@ -332,6 +334,7 @@ svg{display:block}
 
       <div class="topo-acao">
         <p class="entrada">a partir de R$ 19,90 · pagamento único</p>
+        <p class="custo">Marmita da Semana 1 entre R$&nbsp;7,39 e R$&nbsp;9,24 em ingredientes.</p>
         <a class="botao solto" href="#planos" data-plano="completo">Quero resolver meu almoço da semana</a>
         <p class="confianca">Acesso imediato · PDF + planilha · Garantia de 15 dias</p>
       </div>
@@ -381,42 +384,39 @@ svg{display:block}
   </section>
 
   <!-- ==================================================================
-       PRÉVIA DA SEMANA: EDITE AQUI depois do teste da semana 1
-       1. Apague o parágrafo "[Preencher com a semana 1...]".
-       2. Em cada dia, troque [prato] e [custo estimado] pelo dado real e
-          tire o <span class="preencher"> em volta (é o fundo destacado).
-       3. Para a foto, dentro do <div class="foto">, troque o <svg>...</svg>Foto por:
-          <img src="segunda.jpg" alt="Descrição do prato" loading="lazy">
-          (mantenha o <b>SEG</b>, que é a etiqueta do dia)
-       4. Troque [data/referência] no texto logo abaixo da lista.
+       PRÉVIA DA SEMANA: FOTOS DOS POTES
+       Em cada dia, dentro do <div class="foto">, troque o <svg>...</svg>Foto por:
+         <img src="segunda.jpg" alt="Descrição do prato" loading="lazy">
+       Mantenha o <b>SEG</b>, que é a etiqueta do dia.
+       Se os custos mudarem, atualize o texto abaixo da lista e a linha
+       "Marmita da Semana 1..." no topo da página.
        ================================================================== -->
   <section class="secao salvia" aria-labelledby="t-previa">
     <div class="area">
       <h2 id="t-previa">Veja como fica uma semana resolvida</h2>
-      <p style="margin-top:1rem"><span class="preencher">[Preencher com a semana 1 testada, dia a dia, com foto de cada pote e custo estimado por marmita]</span></p>
       <ul class="semana">
         <li>
           <div class="foto"><b aria-hidden="true">SEG</b> <svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
-          <p><strong>Segunda:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+          <p><strong>Segunda:</strong> Frango dourado, batata rústica e cenoura</p>
         </li>
         <li>
           <div class="foto"><b aria-hidden="true">TER</b> <svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
-          <p><strong>Terça:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+          <p><strong>Terça:</strong> Lombo, batata-doce e cenoura</p>
         </li>
         <li>
           <div class="foto"><b aria-hidden="true">QUA</b> <svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
-          <p><strong>Quarta:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+          <p><strong>Quarta:</strong> Frango desfiado, milho e ervilha com molho de mostarda e mel</p>
         </li>
         <li>
           <div class="foto"><b aria-hidden="true">QUI</b> <svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
-          <p><strong>Quinta:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+          <p><strong>Quinta:</strong> Omelete de forno, abóbora e cenoura</p>
         </li>
         <li>
           <div class="foto"><b aria-hidden="true">SEX</b> <svg aria-hidden="true"><use href="#i-foto"/></svg>Foto</div>
-          <p><strong>Sexta:</strong> <span class="preencher">[prato]</span> — <span class="preencher">[custo estimado]</span></p>
+          <p><strong>Sexta:</strong> Lombo com molho de tomate, batata rústica e abóbora</p>
         </li>
       </ul>
-      <p class="nota leitura">Os custos são estimativas calculadas com preços de mercado de <span class="preencher">[data/referência]</span>. Eles variam por cidade e por época — a planilha do plano Completo deixa você recalcular com os preços do seu mercado.</p>
+      <p class="nota leitura">Cada marmita da Semana 1 sai entre R$&nbsp;7,39 e R$&nbsp;9,24, dependendo das promoções da semana, com preços-base de Aracaju/SE em dezembro de 2026. Os custos variam por cidade, mercado e época — a planilha do plano Completo deixa você recalcular com os preços do seu mercado.</p>
     </div>
   </section>
   <!-- FIM DA PRÉVIA DA SEMANA -->
@@ -566,8 +566,7 @@ svg{display:block}
           <div class="resposta" id="r3" role="region" aria-labelledby="p3" hidden><p>O guia de armazenamento indica o que fica na geladeira e o que vai melhor para o freezer, com os prazos de cada preparo e o jeito certo de reaquecer para manter a textura.</p></div>
 
           <h3><button type="button" aria-expanded="false" aria-controls="r4" id="p4">Quanto tempo leva o preparo de domingo?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
-          <!-- EDITE AQUI: troque o trecho entre colchetes pelo tempo real medido no teste da semana 1 -->
-          <div class="resposta" id="r4" role="region" aria-labelledby="p4" hidden><p>Cada semana traz o tempo total estimado do roteiro, somando as levas na ordem indicada. <span class="preencher">[Preencher com o tempo real medido no teste da semana 1.]</span></p></div>
+          <div class="resposta" id="r4" role="region" aria-labelledby="p4" hidden><p>Cada semana traz o roteiro das levas na ordem certa, com tempo e temperatura de cada preparo, para você não perder o domingo inteiro na cozinha. O tempo total varia com o tamanho e a potência da sua air fryer.</p></div>
 
           <h3><button type="button" aria-expanded="false" aria-controls="r5" id="p5">É um curso? Tem vídeo-aula?<svg aria-hidden="true"><use href="#i-mais"/></svg></button></h3>
           <div class="resposta" id="r5" role="region" aria-labelledby="p5" hidden><p>Não. É um material digital em PDF + planilha, para consultar no celular ou imprimir e deixar na cozinha. Acesso imediato após a compra.</p></div>

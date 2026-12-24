@@ -28,10 +28,9 @@ Para um deles apenas rolar até os planos, apague o `data-plano="completo"` do b
 
 ## Preencher antes de publicar
 
-Tudo que falta está entre colchetes, com fundo destacado. Procure por `class="preencher"`:
+Além do `CONFIG`, faltam as fotos e os dados do produtor (procure por `class="preencher"`):
 
-- prévia da semana: prato, custo, foto e data de referência dos preços
-- tempo de preparo, na pergunta "Quanto tempo leva o preparo de domingo?"
+- fotos dos 5 potes na prévia da semana (comentário "FOTOS DOS POTES" no `index.html`)
 - e-mail de suporte (em `index.html` e `obrigado.html`) e CNPJ/CPF
 - imagem de compartilhamento: comentário `og:image`, no `<head>`
 
